@@ -209,7 +209,7 @@ function Countdown({ enabled }) {
   const FullscreenIcon = fullscreen ? Minimize : Maximize;
   return <section ref={section} className="countdown" aria-label="Countdown to AWS Student Community Day">
     <div className="site-wrap countdown-inner">
-      <div className="countdown-label"><div><strong>AWS Student Community Day</strong><span>Ahmedabad 2026 · 12 December · 08:00 AM IST</span></div></div>
+      <div className="countdown-label"><div><strong>AWS Student Community Day</strong><span>Ahmedabad 2026 · 12 December </span></div></div>
       <div className="countdown-values" role="timer" aria-live="off">
         {values.map(([label, value]) => {
           const digits = String(value).padStart(2, '0');
