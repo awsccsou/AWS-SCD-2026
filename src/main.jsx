@@ -415,15 +415,17 @@ function Schedule({enabled}) {
 
 function Gallery({enabled}) {
   const [filter,setFilter]=useState('all');
+  const [showAll,setShowAll]=useState(false);
   const [index,setIndex]=useState(null);
   const dialog=useRef(null);
   const touch=useRef(null);
   const thumbnail=useRef(null);
   const photoFrame=useRef(null);
   const [direction,setDirection]=useState(1);
-  const shown=filter==='all'?photos:photos.filter(photo=>photo.category===filter);
+  const filtered=filter==='all'?photos:photos.filter(photo=>photo.category===filter);
+  const shown=filter==='all'&&!showAll?filtered.slice(0,6):filtered;
   const selected=index===null?null:shown[index];
-  const filters=[['all','All moments'],['sessions','Sessions'],['hands-on','Hands-on'],['community','Community']];
+  const filters=[['all','All moments'],['sessions','Sessions'],['hands-on','Hands-on'],['community','Community'],['culture','Culture'],['tech-booth','Tech booth']];
   useEffect(()=>{
     const node=dialog.current;
     if(index!==null&&!node.open) {
@@ -448,7 +450,7 @@ function Gallery({enabled}) {
   return <section id="glimpses" className="site-wrap content-section">
     <SectionHeading eyebrow="GLIMPSES FROM 2025" title="The community" accent="in motion." description="Scenes from AWS Student Community Day Ahmedabad 2025 at Silver Oak University." enabled={enabled}/>
     <div className="gallery-filters flex flex-wrap gap-2" role="group" aria-label="Filter past event photos">
-      {filters.map(([id,name])=><button key={id} type="button" className="filter" aria-pressed={filter===id} onClick={()=>setFilter(id)}>{name}</button>)}
+      {filters.map(([id,name])=><button key={id} type="button" className="filter" aria-pressed={filter===id} onClick={()=>{setFilter(id);setShowAll(false);setIndex(null);}}>{name}</button>)}
     </div>
     <motion.div className="gallery-grid grid gap-4 sm:grid-cols-2 lg:grid-cols-3" key={filter}>
       {shown.map((photo,i)=><Reveal key={photo.src} enabled={enabled} delay={i%3*.065}>
@@ -458,6 +460,14 @@ function Gallery({enabled}) {
         </button>
       </Reveal>)}
     </motion.div>
+    {filter==='all' && filtered.length>6 && (
+      <div className="mt-6 flex justify-center">
+        <button type="button" className="cta secondary" onClick={()=>setShowAll(v=>!v)}>
+          {showAll ? 'Show less' : `View more (${filtered.length - 6} more)`}
+          <ChevronDown size={17} style={{ transform: showAll ? 'rotate(180deg)' : undefined, transition: 'transform .22s' }}/>
+        </button>
+      </div>
+    )}
     <a className="report-link" href="https://events.vtools.ieee.org/event_media/download/82513" target="_blank" rel="noreferrer">2025 event photo source <ArrowUpRight size={15}/></a>
     <dialog className="lightbox" ref={dialog} aria-label="Event photo viewer" onClose={()=>setIndex(null)} onClick={event=>{if(event.target===dialog.current)setIndex(null);}} onKeyDown={event=>{
       if(event.key==='ArrowLeft'||event.key==='ArrowRight'){event.preventDefault();step(event.key==='ArrowLeft'?-1:1);}

@@ -32,21 +32,38 @@ function clampPosition(x, y) {
   };
 }
 
-export function ScdBot({ enabled }) {
-  const [pos, setPos] = useState(() =>
+function getBubblePlacement(x, y) {
+  const vertical = y < 190 ? 'is-below' : 'is-above';
+  const horizontal =
     typeof window === 'undefined'
-      ? { x: 24, y: 24 }
-      : clampPosition(window.innerWidth - BOT_SIZE - 48, groundY())
-  );
+      ? 'is-center'
+      : x < 130
+      ? 'is-left'
+      : x > window.innerWidth - 190
+      ? 'is-right'
+      : 'is-center';
+  return `${vertical} ${horizontal}`;
+}
+
+export function ScdBot({ enabled }) {
   const [open, setOpen] = useState(false);
   const [index, setIndex] = useState(0);
   const [dragging, setDragging] = useState(false);
   const [hovered, setHovered] = useState(false);
-  const [facing, setFacing] = useState(-1); // -1 = left, 1 = right
   const [trick, setTrick] = useState('walk');
+  const [placement, setPlacement] = useState('is-above is-right');
 
-  const posRef = useRef(pos);
-  posRef.current = pos;
+  const rootRef = useRef(null);
+  const svgRef = useRef(null);
+  const posRef = useRef(
+    typeof window === 'undefined'
+      ? { x: 24, y: 24 }
+      : clampPosition(window.innerWidth - BOT_SIZE - 48, groundY())
+  );
+  const dirRef = useRef(-1);
+  const openRef = useRef(open);
+  openRef.current = open;
+  const placementRef = useRef(placement);
 
   const dragRef = useRef({
     active: false,
@@ -58,20 +75,49 @@ export function ScdBot({ enabled }) {
     originY: 0,
   });
 
+  function applyTransform(x, y) {
+    posRef.current.x = x;
+    posRef.current.y = y;
+    if (rootRef.current) {
+      rootRef.current.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+    }
+    if (openRef.current) {
+      const nextPlacement = getBubblePlacement(x, y);
+      if (nextPlacement !== placementRef.current) {
+        placementRef.current = nextPlacement;
+        setPlacement(nextPlacement);
+      }
+    }
+  }
+
+  function applyFacing(dir) {
+    if (dirRef.current === dir) return;
+    dirRef.current = dir;
+    if (svgRef.current) {
+      svgRef.current.style.setProperty('--bot-dir', String(dir));
+    }
+  }
+
   useEffect(() => {
-    const onResize = () => setPos((prev) => clampPosition(prev.x, groundY()));
+    applyTransform(posRef.current.x, posRef.current.y);
+    if (svgRef.current) {
+      svgRef.current.style.setProperty('--bot-dir', String(dirRef.current));
+    }
+    const onResize = () => {
+      const clamped = clampPosition(posRef.current.x, groundY());
+      applyTransform(clamped.x, clamped.y);
+    };
     window.addEventListener('resize', onResize, { passive: true });
     return () => window.removeEventListener('resize', onResize);
   }, []);
 
-  // Autonomous ground roaming & crazy tricks
+  // Smooth 60fps GPU-composited ground roaming & crazy tricks (zero React re-renders per frame)
   useEffect(() => {
     if (!enabled || dragging || hovered) return;
 
     let frameId = 0;
     let lastTime = performance.now();
-    let dir = facing;
-    let speed = 58; // px per second
+    let speed = 64;
     let nextTrickAt = lastTime + 2200 + Math.random() * 2000;
     let trickEndsAt = 0;
     let activeTrick = 'walk';
@@ -92,8 +138,7 @@ export function ScdBot({ enabled }) {
         setTrick('walk');
         speed = 58 + Math.random() * 26;
         if (Math.random() < 0.35) {
-          dir = -dir;
-          setFacing(dir);
+          applyFacing(-dirRef.current);
         }
         nextTrickAt = now + 2200 + Math.random() * 2600;
       }
@@ -102,25 +147,22 @@ export function ScdBot({ enabled }) {
       const targetY = groundY();
       const current = posRef.current;
 
-      // Gently settle back to ground if user dropped it mid-air, otherwise walk horizontally
       const dy = targetY - current.y;
-      const nextY = Math.abs(dy) > 1.5 ? current.y + dy * Math.min(1, dt * 6) : targetY;
+      const nextY = Math.abs(dy) > 1 ? current.y + dy * Math.min(1, dt * 7) : targetY;
 
       let nextX = current.x;
       if (activeTrick !== 'wave' && activeTrick !== 'dance') {
-        nextX += dir * speed * dt;
+        nextX += dirRef.current * speed * dt;
         if (nextX <= EDGE_PAD) {
           nextX = EDGE_PAD;
-          dir = 1;
-          setFacing(1);
+          applyFacing(1);
         } else if (nextX >= maxX) {
           nextX = maxX;
-          dir = -1;
-          setFacing(-1);
+          applyFacing(-1);
         }
       }
 
-      setPos({ x: nextX, y: nextY });
+      applyTransform(nextX, nextY);
       frameId = requestAnimationFrame(tick);
     };
 
@@ -137,8 +179,8 @@ export function ScdBot({ enabled }) {
       pointerId: event.pointerId,
       startX: event.clientX,
       startY: event.clientY,
-      originX: pos.x,
-      originY: pos.y,
+      originX: posRef.current.x,
+      originY: posRef.current.y,
     };
   }
 
@@ -153,8 +195,9 @@ export function ScdBot({ enabled }) {
       setTrick('walk');
     }
     if (state.moved) {
-      if (Math.abs(dx) > 2) setFacing(dx > 0 ? 1 : -1);
-      setPos(clampPosition(state.originX + dx, state.originY + dy));
+      if (Math.abs(dx) > 2) applyFacing(dx > 0 ? 1 : -1);
+      const clamped = clampPosition(state.originX + dx, state.originY + dy);
+      applyTransform(clamped.x, clamped.y);
     }
   }
 
@@ -171,6 +214,9 @@ export function ScdBot({ enabled }) {
 
     if (!wasMoved) {
       if (!open) {
+        const nextPlacement = getBubblePlacement(posRef.current.x, posRef.current.y);
+        placementRef.current = nextPlacement;
+        setPlacement(nextPlacement);
         setOpen(true);
       } else {
         setIndex((prev) => (prev + 1) % BOT_MESSAGES.length);
@@ -181,20 +227,23 @@ export function ScdBot({ enabled }) {
   function handleKeyDown(event) {
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
-      if (!open) setOpen(true);
-      else setIndex((prev) => (prev + 1) % BOT_MESSAGES.length);
+      if (!open) {
+        const nextPlacement = getBubblePlacement(posRef.current.x, posRef.current.y);
+        placementRef.current = nextPlacement;
+        setPlacement(nextPlacement);
+        setOpen(true);
+      } else {
+        setIndex((prev) => (prev + 1) % BOT_MESSAGES.length);
+      }
     }
   }
 
-  const placeBelow = pos.y < 190;
-  const alignLeft = pos.x < 130;
-  const alignRight = typeof window !== 'undefined' && pos.x > window.innerWidth - 190;
-  const bubbleAlign = alignLeft ? 'is-left' : alignRight ? 'is-right' : 'is-center';
+  const placeBelow = placement.startsWith('is-below');
 
   return (
     <div
+      ref={rootRef}
       className={`scd-bot-root trick-${trick}${dragging ? ' is-dragging' : ''}`}
-      style={{ transform: `translate3d(${pos.x}px, ${pos.y}px, 0)` }}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
     >
@@ -202,7 +251,7 @@ export function ScdBot({ enabled }) {
         {open && (
           <motion.div
             key="bubble"
-            className={`scd-bot-bubble ${placeBelow ? 'is-below' : 'is-above'} ${bubbleAlign}`}
+            className={`scd-bot-bubble ${placement}`}
             role="status"
             aria-live="polite"
             initial={enabled ? { opacity: 0, scale: 0.92, y: placeBelow ? -6 : 6 } : false}
@@ -257,8 +306,8 @@ export function ScdBot({ enabled }) {
           <i /><i /><i />
         </span>
         <svg
+          ref={svgRef}
           className="scd-bot-svg"
-          style={{ '--bot-dir': facing }}
           viewBox="0 0 96 96"
           fill="none"
           aria-hidden="true"
