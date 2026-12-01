@@ -7,30 +7,30 @@ import { CloudBackdrop, resetTrackTilt, ScrollKite, tiltTrack, TrackAnimation, T
 import { ScdBot } from './ScdBot';
 import './styles.css';
 
-const navigation = [['the-day','The day'],['tracks','Tracks'],['lineup','Schedule'],['sponsors','Sponsors'],['community','Community Partners'],['volunteers','Volunteers'],['glimpses','Glimpses'],['create-badge','Get Badge'],['venue','Venue']];
+const navigation = [['the-day', 'The Experience'], ['tracks', 'Tracks'], ['lineup', 'Schedule'], ['sponsors', 'Sponsors'], ['community', 'Community Partners'], ['volunteers', 'Volunteers'], ['glimpses', 'Glimpses'], ['create-badge', 'Get Badge'], ['venue', 'Venue']];
 const headerNavigation = navigation;
 const asset = name => '/assets/' + name;
 const mapUrl = 'https://www.google.com/maps/search/?api=1&query=Silver+Oak+University+Ahmedabad+Gujarat';
 const registrationUrl = 'https://konfhub.com/aws-student-community-day-ahmedabad-2026';
 const eventStart = Date.parse('2026-12-12T08:00:00+05:30');
-const ease = [.22,1,.36,1];
-const heroFrom = { y:0 }, heroTo = { y:80 };
+const ease = [.22, 1, .36, 1];
+const heroFrom = { y: 0 }, heroTo = { y: 80 };
 const trackIcons = { behind: Cloud, devsecops: Shield, quantum: Cpu, agents: Sparkles, robotics: Code2, twinmaker: Radio };
 
 function Reveal({ children, className = '', enabled, delay = 0, hero = false }) {
   return <motion.div className={className}
     initial={enabled ? { opacity: 0, y: hero ? 24 : 34 } : false}
-    animate={hero || !enabled ? { opacity:1, y:0 } : undefined}
-    whileInView={hero || !enabled ? undefined : { opacity:1, y:0 }}
-    viewport={{ once:true, amount:.12 }}
-    transition={enabled ? { duration: .7, delay, ease } : { duration:0 }}>
+    animate={hero || !enabled ? { opacity: 1, y: 0 } : undefined}
+    whileInView={hero || !enabled ? undefined : { opacity: 1, y: 0 }}
+    viewport={{ once: true, amount: .12 }}
+    transition={enabled ? { duration: .7, delay, ease } : { duration: 0 }}>
     {children}
   </motion.div>;
 }
 
 function SectionHeading({ eyebrow, title, accent, description, enabled }) {
   return <Reveal className="section-heading" enabled={enabled}>
-    <div><p className="eyebrow section-label"><span />{eyebrow}</p><h2>{title} <em>{accent}</em></h2><motion.span className="heading-rule" aria-hidden="true" initial={enabled?{scaleX:0}:false} whileInView={{scaleX:1}} viewport={{once:true}} transition={{duration:enabled?.9:0,delay:.12,ease}}/></div>
+    <div><p className="eyebrow section-label"><span />{eyebrow}</p><h2>{title} <em>{accent}</em></h2><motion.span className="heading-rule" aria-hidden="true" initial={enabled ? { scaleX: 0 } : false} whileInView={{ scaleX: 1 }} viewport={{ once: true }} transition={{ duration: enabled ? .9 : 0, delay: .12, ease }} /></div>
     {description && <p className="section-description">{description}</p>}
   </Reveal>;
 }
@@ -49,7 +49,7 @@ function Header({ enabled }) {
       setActive(id || '');
     };
     const request = () => { if (!frame) frame = requestAnimationFrame(update); };
-    window.addEventListener('scroll', request, { passive:true });
+    window.addEventListener('scroll', request, { passive: true });
     update();
     return () => { window.removeEventListener('scroll', request); cancelAnimationFrame(frame); };
   }, []);
@@ -69,16 +69,16 @@ function Header({ enabled }) {
         <img className="builder-logo" src={asset('aws-builder-logo-2026.png')} alt="AWS Student Builder Group at Silver Oak University" />
       </a>
       <nav className="desktop-navigation" aria-label="Main navigation">
-        {headerNavigation.map(([id,label]) => <a key={id} href={'/#'+id} aria-current={active === id ? 'location' : undefined}>{label}</a>)}
+        {headerNavigation.map(([id, label]) => <a key={id} href={'/#' + id} aria-current={active === id ? 'location' : undefined}>{label}</a>)}
       </nav>
-      <a className="cta small desktop-save" href={registrationUrl} target="_blank" rel="noreferrer">Get Ticket <ArrowUpRight size={16}/></a>
+      <a className="cta small desktop-save" href={registrationUrl} target="_blank" rel="noreferrer">Get Ticket <ArrowUpRight size={16} /></a>
       <button type="button" ref={button} className="menu-button scene-button" aria-label={menu ? 'Close navigation' : 'Open navigation'} aria-expanded={menu} aria-controls="mobile-navigation" onClick={() => setMenu(!menu)}>{menu ? <X /> : <Menu />}</button>
     </div>
     <AnimatePresence initial={false}>
       {menu && <motion.nav id="mobile-navigation" className="mobile-navigation" aria-label="Mobile navigation"
-        initial={enabled ? {opacity:0,y:-12} : false} animate={{opacity:1,y:0}} exit={{opacity:0,y:-8}} transition={{duration:enabled?.2:0}}>
-        {headerNavigation.map(([id,label]) => <a key={id} href={'/#'+id} onClick={() => setMenu(false)} aria-current={active === id ? 'location' : undefined}>{label}<ArrowRight size={17}/></a>)}
-        <a className="cta registration-link" href={registrationUrl} target="_blank" rel="noreferrer" onClick={() => setMenu(false)}>Get Ticket <ArrowUpRight size={17}/></a>
+        initial={enabled ? { opacity: 0, y: -12 } : false} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: enabled ? .2 : 0 }}>
+        {headerNavigation.map(([id, label]) => <a key={id} href={'/#' + id} onClick={() => setMenu(false)} aria-current={active === id ? 'location' : undefined}>{label}<ArrowRight size={17} /></a>)}
+        <a className="cta registration-link" href={registrationUrl} target="_blank" rel="noreferrer" onClick={() => setMenu(false)}>Get Ticket <ArrowUpRight size={17} /></a>
       </motion.nav>}
     </AnimatePresence>
     <motion.div className="reading-progress" style={{ scaleX: enabled ? progress : scrollYProgress }} aria-hidden="true" />
@@ -206,7 +206,7 @@ function Countdown({ enabled }) {
       setFullscreenError('Fullscreen could not be opened. Check your browser permissions and try again.');
     }
   }
-  const values = [['Days',Math.floor(remaining/86400)],['Hours',Math.floor(remaining/3600)%24],['Minutes',Math.floor(remaining/60)%60],['Seconds',remaining%60]];
+  const values = [['Days', Math.floor(remaining / 86400)], ['Hours', Math.floor(remaining / 3600) % 24], ['Minutes', Math.floor(remaining / 60) % 60], ['Seconds', remaining % 60]];
   const FullscreenIcon = fullscreen ? Minimize : Maximize;
   return <section ref={section} className="countdown" aria-label="Countdown to AWS Student Community Day">
     <div className="site-wrap countdown-inner">
@@ -216,16 +216,16 @@ function Countdown({ enabled }) {
           const digits = String(value).padStart(2, '0');
           return <div className="countdown-cell" key={label}>
             <strong className="flip-value"><span className="sr-only">{digits}</span>
-              {[...digits].map((digit, index) => <FlipDigit key={index - digits.length} digit={digit} enabled={enabled}/>)}
+              {[...digits].map((digit, index) => <FlipDigit key={index - digits.length} digit={digit} enabled={enabled} />)}
             </strong>
             <span className="countdown-unit">{label}</span>
           </div>;
         })}
       </div>
       <div className="countdown-actions">
-        <a href="#venue" className="countdown-venue">Meet us at Silver Oak <ArrowUpRight size={17}/></a>
+        <a href="#venue" className="countdown-venue">Meet us at Silver Oak <ArrowUpRight size={17} /></a>
         <button type="button" className="countdown-fullscreen" onClick={toggleFullscreen} aria-label={fullscreen ? 'Exit fullscreen countdown' : 'Show countdown fullscreen'} title={fullscreen ? 'Exit fullscreen' : 'Show countdown fullscreen'}>
-          <FullscreenIcon size={18} aria-hidden="true"/>
+          <FullscreenIcon size={18} aria-hidden="true" />
           <span>{fullscreen ? 'Exit fullscreen' : 'Fullscreen'}</span>
         </button>
       </div>
@@ -246,111 +246,111 @@ function useParallax(container, selector, from, to, start, end, enabled) {
   }, [container, selector, from, to, start, end, enabled]);
 }
 
-function Hero({enabled, saveDate}) {
+function Hero({ enabled, saveDate }) {
   const section = useRef(null);
   useParallax(section, '.hero-gridlight', heroFrom, heroTo, 'top top', 'bottom top', enabled);
-  const {scrollYProgress} = useScroll({target:section, offset:['start start','end start']});
-  const copyY = useTransform(scrollYProgress,[0,1],[0,42]);
-  const skyY = useTransform(scrollYProgress,[0,1],[0,100]);
+  const { scrollYProgress } = useScroll({ target: section, offset: ['start start', 'end start'] });
+  const copyY = useTransform(scrollYProgress, [0, 1], [0, 42]);
+  const skyY = useTransform(scrollYProgress, [0, 1], [0, 100]);
   return <>
     <section ref={section} className="hero" aria-labelledby="event-title">
       <div className="hero-gridlight" aria-hidden="true" />
       <div className="hero-sunlight" aria-hidden="true" />
-      <CloudBackdrop enabled={enabled}/>
-      <ScrollKite progress={scrollYProgress} enabled={enabled}/>
-      <motion.div className="hero-sky" style={{y:enabled?skyY:0}} aria-hidden="true">
+      <CloudBackdrop enabled={enabled} />
+      <ScrollKite progress={scrollYProgress} enabled={enabled} />
+      <motion.div className="hero-sky" style={{ y: enabled ? skyY : 0 }} aria-hidden="true">
         <span className="sky-wisp sky-wisp-left" />
         <span className="sky-wisp sky-wisp-right" />
         <span className="sky-bird sky-bird-one" />
         <span className="sky-bird sky-bird-two" />
         <span className="sky-bird sky-bird-three" />
       </motion.div>
-      <div className="hero-kite kite-one" aria-hidden="true"/><div className="hero-kite kite-two" aria-hidden="true"/>
+      <div className="hero-kite kite-one" aria-hidden="true" /><div className="hero-kite kite-two" aria-hidden="true" />
       <div className="site-wrap hero-layout">
-        <motion.div className="hero-copy" style={{y:enabled?copyY:0}}>
-          <Reveal enabled={enabled} hero delay={.07}><p className="eyebrow event-date"><span/> AWS STUDENT COMMUNITY DAY · 2026</p></Reveal>
-          <EventTitle enabled={enabled}/>
+        <motion.div className="hero-copy" style={{ y: enabled ? copyY : 0 }}>
+          <Reveal enabled={enabled} hero delay={.07}><p className="eyebrow event-date"><span /> AWS STUDENT COMMUNITY DAY · 2026</p></Reveal>
+          <EventTitle enabled={enabled} />
           <Reveal enabled={enabled} hero delay={.23}>
-            <div className="hero-venue flex items-start gap-3"><MapPin size={19}/><div><strong>Aryabhata Auditorium · Silver Oak University</strong><span>5th floor, EB-Block · Ahmedabad</span></div></div>
+            <div className="hero-venue flex items-start gap-3"><MapPin size={19} /><div><strong>Aryabhata Auditorium · Silver Oak University</strong><span>5th floor, EB-Block · Ahmedabad</span></div></div>
             <p className="hero-description">A day to explore cloud technology, meet fellow student builders, and share what you’re creating.</p>
           </Reveal>
           <Reveal enabled={enabled} hero delay={.31} className="hero-actions flex flex-wrap items-center gap-3">
-            <a className="cta" href="#the-day">Explore the day <ArrowRight size={17}/></a>
-            <button className="cta secondary" type="button" onClick={saveDate}><CalendarDays size={17}/> Save the date</button>
+            <a className="cta" href="#the-day">Explore the day <ArrowRight size={17} /></a>
+            <button className="cta secondary" type="button" onClick={saveDate}><CalendarDays size={17} /> Save the date</button>
           </Reveal>
         </motion.div>
-        <a className="scroll-cue" href="#the-day">Scroll to discover <ChevronDown size={16}/></a>
+        <a className="scroll-cue" href="#the-day">Scroll to discover <ChevronDown size={16} /></a>
       </div>
     </section>
-    <Countdown enabled={enabled}/>
+    <Countdown enabled={enabled} />
   </>;
 }
 
 
-function ScrollAccent({enabled, dark=false}) {
-  const ref=useRef(null);
-  const {scrollYProgress}=useScroll({target:ref,offset:['start end','end start']});
-  const rotate=useTransform(scrollYProgress,[0,1],[-28,38]);
-  const y=useTransform(scrollYProgress,[0,1],[35,-35]);
-  return <div ref={ref} className={'scroll-atmosphere'+(dark?' on-dark':'')} aria-hidden="true">
-    <motion.svg viewBox="0 0 420 420" style={{rotate:enabled?rotate:0,y:enabled?y:0}}>
-      <circle cx="210" cy="210" r="150"/><circle cx="210" cy="210" r="193" strokeDasharray="3 14"/>
-      <ellipse cx="210" cy="210" rx="193" ry="76" transform="rotate(-35 210 210)"/>
-      <path d="M60 210H360M210 60V360" strokeDasharray="5 12"/>
-      <circle className="orbit-node" cx="210" cy="60" r="8"/><circle className="orbit-node" cx="360" cy="210" r="6"/>
+function ScrollAccent({ enabled, dark = false }) {
+  const ref = useRef(null);
+  const { scrollYProgress } = useScroll({ target: ref, offset: ['start end', 'end start'] });
+  const rotate = useTransform(scrollYProgress, [0, 1], [-28, 38]);
+  const y = useTransform(scrollYProgress, [0, 1], [35, -35]);
+  return <div ref={ref} className={'scroll-atmosphere' + (dark ? ' on-dark' : '')} aria-hidden="true">
+    <motion.svg viewBox="0 0 420 420" style={{ rotate: enabled ? rotate : 0, y: enabled ? y : 0 }}>
+      <circle cx="210" cy="210" r="150" /><circle cx="210" cy="210" r="193" strokeDasharray="3 14" />
+      <ellipse cx="210" cy="210" rx="193" ry="76" transform="rotate(-35 210 210)" />
+      <path d="M60 210H360M210 60V360" strokeDasharray="5 12" />
+      <circle className="orbit-node" cx="210" cy="60" r="8" /><circle className="orbit-node" cx="360" cy="210" r="6" />
     </motion.svg>
   </div>;
 }
 
-function Experience({enabled}) {
+function Experience({ enabled }) {
   const features = [
-    [Cloud,'Explore the cloud','Hear new perspectives on AWS, cloud architecture, and emerging technology.'],
-    [Code2,'Build something','Find practical ideas in six technical tracks and see projects in the Student Builder Zone.'],
-    [Users,'Meet other builders','Connect with student builders and cloud enthusiasts from the community.']
+    [Cloud, 'Explore the cloud', 'Hear new perspectives on AWS, cloud architecture, and emerging technology.'],
+    [Code2, 'Build something', 'Find practical ideas in six technical tracks and see projects in the Student Builder Zone.'],
+    [Users, 'Meet other builders', 'Connect with student builders and cloud enthusiasts from the community.']
   ];
   return <section id="the-day" className="site-wrap content-section">
-    <SectionHeading eyebrow="THE EXPERIENCE" title="Come curious." accent="Leave inspired." description="A full day of sessions, technical tracks, and student projects at Silver Oak University." enabled={enabled}/>
+    <SectionHeading eyebrow="THE EXPERIENCE" title="Come curious." accent="Leave inspired." description="A full day of sessions, technical tracks, and student projects at Silver Oak University." enabled={enabled} />
     <div className="experience-grid grid gap-4 md:grid-cols-3">
-      {features.map(([Icon,title,copy],i) => <Reveal enabled={enabled} key={title} delay={i*.07}>
-        <motion.article className="experience-card" whileHover={enabled ? {y:-7} : undefined} transition={{duration:.24,ease}}>
-          <div className="experience-icon"><Icon size={23}/></div><h3>{title}</h3><p>{copy}</p>
+      {features.map(([Icon, title, copy], i) => <Reveal enabled={enabled} key={title} delay={i * .07}>
+        <motion.article className="experience-card" whileHover={enabled ? { y: -7 } : undefined} transition={{ duration: .24, ease }}>
+          <div className="experience-icon"><Icon size={23} /></div><h3>{title}</h3><p>{copy}</p>
         </motion.article>
       </Reveal>)}
     </div>
   </section>;
 }
 
-function Tracks({enabled}) {
+function Tracks({ enabled }) {
   const keys = Object.keys(tracks);
-  const [key,setKey] = useState(keys[0]);
+  const [key, setKey] = useState(keys[0]);
   const tabs = useRef([]);
   const track = tracks[key];
   const Icon = trackIcons[key];
-  function onTabKey(event,index) {
+  function onTabKey(event, index) {
     let next;
-    if (['ArrowRight','ArrowDown'].includes(event.key)) next = (index+1)%keys.length;
-    if (['ArrowLeft','ArrowUp'].includes(event.key)) next = (index+keys.length-1)%keys.length;
-    if (event.key==='Home') next=0;
-    if (event.key==='End') next=keys.length-1;
-    if (next===undefined) return;
+    if (['ArrowRight', 'ArrowDown'].includes(event.key)) next = (index + 1) % keys.length;
+    if (['ArrowLeft', 'ArrowUp'].includes(event.key)) next = (index + keys.length - 1) % keys.length;
+    if (event.key === 'Home') next = 0;
+    if (event.key === 'End') next = keys.length - 1;
+    if (next === undefined) return;
     event.preventDefault();
     setKey(keys[next]);
     tabs.current[next]?.focus();
   }
-  return <section id="tracks" className="track-section"><TrackNetwork/>
+  return <section id="tracks" className="track-section"><TrackNetwork />
     <div className="site-wrap content-section">
-      <SectionHeading eyebrow="TECHNICAL TRACKS" title="Six ways to" accent="build what's next." description="Choose a track to preview its focus areas. Detailed sessions and speakers will be announced soon." enabled={enabled}/>
+      <SectionHeading eyebrow="TECHNICAL TRACKS" title="Six ways to" accent="build what's next." description="Choose a track to preview its focus areas. Detailed sessions and speakers will be announced soon." enabled={enabled} />
       <Reveal enabled={enabled} className="tracks-layout">
         <div className="track-tablist" role="tablist" aria-label="Explore technical tracks" aria-orientation="vertical">
-          {keys.map((id,i) => {const TabIcon=trackIcons[id]; return <motion.button key={id} type="button" role="tab" initial={enabled ? {opacity:.65} : false} whileInView={{opacity:1}} viewport={{once:true}} transition={{duration:enabled?.35:0,delay:enabled?i*.045:0}} onPointerMove={tiltTrack} onPointerLeave={resetTrackTilt} id={'tab-'+id} aria-selected={key===id} aria-controls="track-panel" tabIndex={key===id?0:-1} ref={element=>{tabs.current[i]=element;}} onClick={()=>setKey(id)} onKeyDown={event=>onTabKey(event,i)}><TabIcon size={19}/><span>{tracks[id].title}</span><ArrowRight size={16}/></motion.button>;})}
+          {keys.map((id, i) => { const TabIcon = trackIcons[id]; return <motion.button key={id} type="button" role="tab" initial={enabled ? { opacity: .65 } : false} whileInView={{ opacity: 1 }} viewport={{ once: true }} transition={{ duration: enabled ? .35 : 0, delay: enabled ? i * .045 : 0 }} onPointerMove={tiltTrack} onPointerLeave={resetTrackTilt} id={'tab-' + id} aria-selected={key === id} aria-controls="track-panel" tabIndex={key === id ? 0 : -1} ref={element => { tabs.current[i] = element; }} onClick={() => setKey(id)} onKeyDown={event => onTabKey(event, i)}><TabIcon size={19} /><span>{tracks[id].title}</span><ArrowRight size={16} /></motion.button>; })}
         </div>
-        <div id="track-panel" className="track-panel" role="tabpanel" aria-labelledby={'tab-'+key} tabIndex={0}>
+        <div id="track-panel" className="track-panel" role="tabpanel" aria-labelledby={'tab-' + key} tabIndex={0}>
           <AnimatePresence mode="wait" initial={false}>
-            <motion.div className="track-panel-content" key={key} initial={enabled?{opacity:0,x:12}:false} animate={{opacity:1,x:0}} exit={enabled?{opacity:0,x:-10}:undefined} transition={{duration:enabled?.22:0,ease}}>
-              <div className="track-emblem"><Icon size={42}/></div>
-              <TrackAnimation id={key} enabled={enabled}/>
+            <motion.div className="track-panel-content" key={key} initial={enabled ? { opacity: 0, x: 12 } : false} animate={{ opacity: 1, x: 0 }} exit={enabled ? { opacity: 0, x: -10 } : undefined} transition={{ duration: enabled ? .22 : 0, ease }}>
+              <div className="track-emblem"><Icon size={42} /></div>
+              <TrackAnimation id={key} enabled={enabled} />
               <p className="eyebrow">{track.eyebrow}</p><h3>{track.title}</h3><p className="track-description">{track.description}</p>
-              <div className="topic-list flex flex-wrap gap-2" aria-label="Focus areas">{track.topics.map(topic=><span key={topic}>{topic}</span>)}</div>
+              <div className="topic-list flex flex-wrap gap-2" aria-label="Focus areas">{track.topics.map(topic => <span key={topic}>{topic}</span>)}</div>
             </motion.div>
           </AnimatePresence>
         </div>
@@ -364,65 +364,65 @@ function TimelineRow({ title, items, enabled }) {
   const group = useRef(null);
   const { scrollYProgress } = useScroll({ target: group, offset: ["start .9", "end .45"] });
   const label = title.toLowerCase();
-  const [limits,setLimits] = useState({prev:false,next:false});
-  const [paused,setPaused] = useState(false);
-  const [inView,setInView] = useState(false);
+  const [limits, setLimits] = useState({ prev: false, next: false });
+  const [paused, setPaused] = useState(false);
+  const [inView, setInView] = useState(false);
   useEffect(() => {
-    const node=rail.current;
-    const update=()=>setLimits({prev:node.scrollLeft>3,next:node.scrollLeft+node.clientWidth<node.scrollWidth-3});
-    const resize=new ResizeObserver(update);
+    const node = rail.current;
+    const update = () => setLimits({ prev: node.scrollLeft > 3, next: node.scrollLeft + node.clientWidth < node.scrollWidth - 3 });
+    const resize = new ResizeObserver(update);
     resize.observe(node);
-    node.addEventListener('scroll',update,{passive:true});
+    node.addEventListener('scroll', update, { passive: true });
     update();
-    return ()=>{resize.disconnect();node.removeEventListener('scroll',update);};
-  },[]);
+    return () => { resize.disconnect(); node.removeEventListener('scroll', update); };
+  }, []);
   useEffect(() => {
-    const container=group.current;
-    const visibility=new IntersectionObserver(([entry])=>setInView(entry.isIntersecting),{rootMargin:'100px 0px'});
+    const container = group.current;
+    const visibility = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting), { rootMargin: '100px 0px' });
     visibility.observe(container);
     let resumeTimer;
-    const pauseForInteraction=()=>{
+    const pauseForInteraction = () => {
       setPaused(true);
       window.clearTimeout(resumeTimer);
-      resumeTimer=window.setTimeout(()=>setPaused(false),7000);
+      resumeTimer = window.setTimeout(() => setPaused(false), 7000);
     };
 
-    container.addEventListener('pointerdown',pauseForInteraction,{passive:true});
-    container.addEventListener('touchstart',pauseForInteraction,{passive:true});
-    container.addEventListener('wheel',pauseForInteraction,{passive:true});
-    container.addEventListener('keydown',pauseForInteraction);
-    return ()=>{
+    container.addEventListener('pointerdown', pauseForInteraction, { passive: true });
+    container.addEventListener('touchstart', pauseForInteraction, { passive: true });
+    container.addEventListener('wheel', pauseForInteraction, { passive: true });
+    container.addEventListener('keydown', pauseForInteraction);
+    return () => {
       window.clearTimeout(resumeTimer);
       visibility.disconnect();
-      container.removeEventListener('pointerdown',pauseForInteraction);
-      container.removeEventListener('touchstart',pauseForInteraction);
-      container.removeEventListener('wheel',pauseForInteraction);
-      container.removeEventListener('keydown',pauseForInteraction);
+      container.removeEventListener('pointerdown', pauseForInteraction);
+      container.removeEventListener('touchstart', pauseForInteraction);
+      container.removeEventListener('wheel', pauseForInteraction);
+      container.removeEventListener('keydown', pauseForInteraction);
     };
-  },[]);
+  }, []);
   function shift(direction) {
-    const node=rail.current;
-    const width=node.querySelector('.timeline-card').getBoundingClientRect().width+16;
-    node.scrollBy({left:direction*width,behavior:enabled?'smooth':'instant'});
+    const node = rail.current;
+    const width = node.querySelector('.timeline-card').getBoundingClientRect().width + 16;
+    node.scrollBy({ left: direction * width, behavior: enabled ? 'smooth' : 'instant' });
   }
-  return <section ref={group} className={'timeline-group'+(paused?' is-paused':'')+(inView?' is-visible':'')} aria-labelledby={label+'-title'}>
-    <div className="agenda-progress" aria-hidden="true"><motion.span style={{ scaleX: enabled ? scrollYProgress : 1 }}/></div>
+  return <section ref={group} className={'timeline-group' + (paused ? ' is-paused' : '') + (inView ? ' is-visible' : '')} aria-labelledby={label + '-title'}>
+    <div className="agenda-progress" aria-hidden="true"><motion.span style={{ scaleX: enabled ? scrollYProgress : 1 }} /></div>
     <div className="timeline-heading flex items-center justify-between gap-3">
-      <h3 id={label+'-title'}>{title}</h3>
-      {(limits.prev||limits.next) && <div className="flex gap-2">
-        <button type="button" className="scene-button" disabled={!limits.prev} aria-label={'Previous '+label+' activities'} onClick={()=>shift(-1)}><ArrowLeft size={16}/></button>
-        <button type="button" className="scene-button" disabled={!limits.next} aria-label={'Next '+label+' activities'} onClick={()=>shift(1)}><ArrowRight size={16}/></button>
+      <h3 id={label + '-title'}>{title}</h3>
+      {(limits.prev || limits.next) && <div className="flex gap-2">
+        <button type="button" className="scene-button" disabled={!limits.prev} aria-label={'Previous ' + label + ' activities'} onClick={() => shift(-1)}><ArrowLeft size={16} /></button>
+        <button type="button" className="scene-button" disabled={!limits.next} aria-label={'Next ' + label + ' activities'} onClick={() => shift(1)}><ArrowRight size={16} /></button>
       </div>}
     </div>
-    <div ref={rail} className="timeline-rail" tabIndex={0} aria-label={title+' schedule'} onKeyDown={event=>{
-      if (event.key==='ArrowRight'||event.key==='ArrowLeft') {event.preventDefault();shift(event.key==='ArrowRight'?1:-1);}
+    <div ref={rail} className="timeline-rail" tabIndex={0} aria-label={title + ' schedule'} onKeyDown={event => {
+      if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') { event.preventDefault(); shift(event.key === 'ArrowRight' ? 1 : -1); }
     }}>
       <div className="timeline-track">
-        {[false,true].map(duplicate=><ol className={'timeline-sequence'+(duplicate?' timeline-sequence-duplicate':'')} key={duplicate?'duplicate':'original'} aria-hidden={duplicate||undefined}>
-          {items.map((item,i)=><motion.li className={'timeline-card tone-'+i} key={item.title} initial={enabled?{opacity:0,y:22}:false}
-            whileInView={{opacity:1,y:0}} viewport={{once:true,amount:.2}} transition={{duration:enabled?.55:0,delay:enabled?i*.06:0,ease}}>
+        {[false, true].map(duplicate => <ol className={'timeline-sequence' + (duplicate ? ' timeline-sequence-duplicate' : '')} key={duplicate ? 'duplicate' : 'original'} aria-hidden={duplicate || undefined}>
+          {items.map((item, i) => <motion.li className={'timeline-card tone-' + i} key={item.title} initial={enabled ? { opacity: 0, y: 22 } : false}
+            whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: .2 }} transition={{ duration: enabled ? .55 : 0, delay: enabled ? i * .06 : 0, ease }}>
             <div className="timeline-time">{item.start} <span>–</span> {item.end}</div>
-            <div className="timeline-copy"><h4>{item.title}</h4><p>{item.description}</p></div><motion.span className="timeline-dot" aria-hidden="true" initial={enabled ? { scale: .55, opacity: .4 } : false} whileInView={{ scale: 1, opacity: 1 }} viewport={{ once: true, amount: .8 }} transition={{ duration: enabled ? .38 : 0 }}/>
+            <div className="timeline-copy"><h4>{item.title}</h4><p>{item.description}</p></div><motion.span className="timeline-dot" aria-hidden="true" initial={enabled ? { scale: .55, opacity: .4 } : false} whileInView={{ scale: 1, opacity: 1 }} viewport={{ once: true, amount: .8 }} transition={{ duration: enabled ? .38 : 0 }} />
           </motion.li>)}
         </ol>)}
       </div>
@@ -430,31 +430,31 @@ function TimelineRow({ title, items, enabled }) {
   </section>;
 }
 
-function Schedule({enabled}) {
-  return <section className="schedule-section" id="lineup"><ScrollAccent enabled={enabled} dark/>
+function Schedule({ enabled }) {
+  return <section className="schedule-section" id="lineup"><ScrollAccent enabled={enabled} dark />
     <div className="site-wrap content-section">
-      <SectionHeading eyebrow="EVENT SCHEDULE" title="Plan your" accent="community day." description="Saturday, 12 December 2026 · 08:00 AM–05:30 PM IST" enabled={enabled}/>
-      <TimelineRow title="Morning" items={sessions.slice(0,5)} enabled={enabled}/>
-      <TimelineRow title="Afternoon" items={sessions.slice(5)} enabled={enabled}/>
+      <SectionHeading eyebrow="EVENT SCHEDULE" title="Plan your" accent="community day." description="Saturday, 12 December 2026 · 08:00 AM–05:30 PM IST" enabled={enabled} />
+      <TimelineRow title="Morning" items={sessions.slice(0, 5)} enabled={enabled} />
+      <TimelineRow title="Afternoon" items={sessions.slice(5)} enabled={enabled} />
       <p className="schedule-note">All times are in IST. Some afternoon activities overlap.</p>
       <Reveal enabled={enabled} className="speakers flex items-center gap-4">
-        <span className="speaker-icon"><Mic size={25}/></span><div><h3>Speakers revealing soon</h3><p>Check back for the full lineup.</p></div>
+        <span className="speaker-icon"><Mic size={25} /></span><div><h3>Speakers revealing soon</h3><p>Check back for the full lineup.</p></div>
       </Reveal>
     </div>
   </section>;
 }
 
-function Community({enabled}) {
+function Community({ enabled }) {
   return <section id="community" className="community-section">
     <div className="site-wrap content-section">
-      <SectionHeading eyebrow="COMMUNITY PARTNERS" title="Meet our" accent="community partners." description="Meet the people and organizations helping make this community day happen." enabled={enabled}/>
+      <SectionHeading eyebrow="COMMUNITY PARTNERS" title="Meet our" accent="community partners." description="Meet the people and organizations helping make this community day happen." enabled={enabled} />
       <div className="community-grid">
         <Reveal enabled={enabled}>
           <article className="community-card">
-            <span className="community-icon"><Users size={23} aria-hidden="true"/></span>
+            <span className="community-icon"><Users size={23} aria-hidden="true" /></span>
             <div className="community-card-copy">
               <h3>Community partners</h3>
-              <span className="community-status"><span aria-hidden="true"/> Revealing soon</span>
+              <span className="community-status"><span aria-hidden="true" /> Revealing soon</span>
             </div>
           </article>
         </Reveal>
@@ -463,17 +463,17 @@ function Community({enabled}) {
   </section>;
 }
 
-function Sponsors({enabled}) {
+function Sponsors({ enabled }) {
   return <section id="sponsors" className="community-section sponsor-section">
     <div className="site-wrap content-section">
-      <SectionHeading eyebrow="OUR SPONSORS" title="Powered by" accent="our sponsors." description="Meet the organizations supporting AWS Student Community Day Ahmedabad 2026." enabled={enabled}/>
+      <SectionHeading eyebrow="OUR SPONSORS" title="Powered by" accent="our sponsors." description="Meet the organizations supporting AWS Student Community Day Ahmedabad 2026." enabled={enabled} />
       <div className="community-grid">
         <Reveal enabled={enabled}>
           <article className="community-card">
-            <span className="community-icon"><Cloud size={23} aria-hidden="true"/></span>
+            <span className="community-icon"><Cloud size={23} aria-hidden="true" /></span>
             <div className="community-card-copy">
               <h3>Sponsors</h3>
-              <span className="community-status"><span aria-hidden="true"/> Revealing soon</span>
+              <span className="community-status"><span aria-hidden="true" /> Revealing soon</span>
             </div>
           </article>
         </Reveal>
@@ -482,17 +482,17 @@ function Sponsors({enabled}) {
   </section>;
 }
 
-function Volunteers({enabled}) {
+function Volunteers({ enabled }) {
   return <section id="volunteers" className="community-section volunteer-section">
     <div className="site-wrap content-section">
-      <SectionHeading eyebrow="JOIN THE TEAM" title="Meet our" accent="volunteers." description="The people bringing AWS Student Community Day Ahmedabad 2026 to life." enabled={enabled}/>
+      <SectionHeading eyebrow="JOIN THE TEAM" title="Meet our" accent="volunteers." description="The people bringing AWS Student Community Day Ahmedabad 2026 to life." enabled={enabled} />
       <div className="community-grid">
         <Reveal enabled={enabled}>
           <article className="community-card">
-            <span className="community-icon"><Sparkles size={23} aria-hidden="true"/></span>
+            <span className="community-icon"><Sparkles size={23} aria-hidden="true" /></span>
             <div className="community-card-copy">
               <h3>Volunteers</h3>
-              <span className="community-status"><span aria-hidden="true"/> Revealing soon</span>
+              <span className="community-status"><span aria-hidden="true" /> Revealing soon</span>
             </div>
           </article>
         </Reveal>
@@ -501,105 +501,105 @@ function Volunteers({enabled}) {
   </section>;
 }
 
-function BadgeCreator({enabled}) {
-  const [badgeType,setBadgeType]=useState('attendee');
-  const [photoUrl,setPhotoUrl]=useState('');
-  const [name,setName]=useState('');
-  const [error,setError]=useState('');
-  const [downloaded,setDownloaded]=useState(false);
-  const photoUrlRef=useRef('');
-  useEffect(()=>()=>{if(photoUrlRef.current) URL.revokeObjectURL(photoUrlRef.current);},[]);
+function BadgeCreator({ enabled }) {
+  const [badgeType, setBadgeType] = useState('attendee');
+  const [photoUrl, setPhotoUrl] = useState('');
+  const [name, setName] = useState('');
+  const [error, setError] = useState('');
+  const [downloaded, setDownloaded] = useState(false);
+  const photoUrlRef = useRef('');
+  useEffect(() => () => { if (photoUrlRef.current) URL.revokeObjectURL(photoUrlRef.current); }, []);
 
   function choosePhoto(event) {
-    const file=event.target.files?.[0];
-    if(!file) return;
+    const file = event.target.files?.[0];
+    if (!file) return;
     setError('');
     setDownloaded(false);
-    if(!file.type.startsWith('image/')) {
+    if (!file.type.startsWith('image/')) {
       setError('Please choose an image file for your badge.');
-      event.target.value='';
+      event.target.value = '';
       return;
     }
-    if(photoUrlRef.current) URL.revokeObjectURL(photoUrlRef.current);
-    const url=URL.createObjectURL(file);
-    photoUrlRef.current=url;
+    if (photoUrlRef.current) URL.revokeObjectURL(photoUrlRef.current);
+    const url = URL.createObjectURL(file);
+    photoUrlRef.current = url;
     setPhotoUrl(url);
-    event.target.value='';
+    event.target.value = '';
   }
 
   async function downloadBadge() {
-    if(!photoUrl||!name.trim()) {
+    if (!photoUrl || !name.trim()) {
       setError('Upload a photo and add your name before downloading.');
       return;
     }
     setError('');
-    const image=new Image();
-    image.src=photoUrl;
+    const image = new Image();
+    image.src = photoUrl;
     try {
       await image.decode();
-      const canvas=document.createElement('canvas');
-      canvas.width=1200;
-      canvas.height=1500;
-      const context=canvas.getContext('2d');
-      if(!context) throw new Error('Canvas is unavailable.');
-      const accent=badgeType==='volunteer'?'#91b8c8':'#f7941d';
-      context.fillStyle='#fff1cf';
-      context.fillRect(0,0,canvas.width,canvas.height);
-      context.fillStyle='#0b2c43';
-      context.fillRect(44,44,1112,1412);
-      context.fillStyle=accent;
-      context.fillRect(44,44,1112,20);
-      context.textAlign='center';
-      context.fillStyle='#f7941d';
-      context.font='800 44px Manrope, sans-serif';
-      context.fillText('AWS STUDENT COMMUNITY DAY',600,180);
-      context.fillStyle='#fff8e7';
-      context.font='700 36px Manrope, sans-serif';
-      context.fillText('AHMEDABAD · 2026',600,238);
-      context.fillStyle=accent;
+      const canvas = document.createElement('canvas');
+      canvas.width = 1200;
+      canvas.height = 1500;
+      const context = canvas.getContext('2d');
+      if (!context) throw new Error('Canvas is unavailable.');
+      const accent = badgeType === 'volunteer' ? '#91b8c8' : '#f7941d';
+      context.fillStyle = '#fff1cf';
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      context.fillStyle = '#0b2c43';
+      context.fillRect(44, 44, 1112, 1412);
+      context.fillStyle = accent;
+      context.fillRect(44, 44, 1112, 20);
+      context.textAlign = 'center';
+      context.fillStyle = '#f7941d';
+      context.font = '800 44px Manrope, sans-serif';
+      context.fillText('AWS STUDENT COMMUNITY DAY', 600, 180);
+      context.fillStyle = '#fff8e7';
+      context.font = '700 36px Manrope, sans-serif';
+      context.fillText('AHMEDABAD · 2026', 600, 238);
+      context.fillStyle = accent;
       context.beginPath();
-      context.roundRect(330,285,540,76,38);
+      context.roundRect(330, 285, 540, 76, 38);
       context.fill();
-      context.fillStyle='#0b2c43';
-      context.font='800 32px Manrope, sans-serif';
-      context.fillText(badgeType.toUpperCase(),600,334);
+      context.fillStyle = '#0b2c43';
+      context.font = '800 32px Manrope, sans-serif';
+      context.fillText(badgeType.toUpperCase(), 600, 334);
       context.save();
       context.beginPath();
-      context.arc(600,650,255,0,Math.PI*2);
+      context.arc(600, 650, 255, 0, Math.PI * 2);
       context.clip();
-      const scale=Math.max(510/image.width,510/image.height);
-      const width=image.width*scale;
-      const height=image.height*scale;
-      context.drawImage(image,600-width/2,650-height/2,width,height);
+      const scale = Math.max(510 / image.width, 510 / image.height);
+      const width = image.width * scale;
+      const height = image.height * scale;
+      context.drawImage(image, 600 - width / 2, 650 - height / 2, width, height);
       context.restore();
       context.beginPath();
-      context.arc(600,650,258,0,Math.PI*2);
-      context.lineWidth=12;
-      context.strokeStyle=accent;
+      context.arc(600, 650, 258, 0, Math.PI * 2);
+      context.lineWidth = 12;
+      context.strokeStyle = accent;
       context.stroke();
-      context.fillStyle='#c5d5dd';
-      context.font='700 24px Manrope, sans-serif';
-      context.fillText('THIS BADGE BELONGS TO',600,1000);
-      let nameSize=88;
-      context.font=`800 ${nameSize}px Manrope, sans-serif`;
-      while(context.measureText(name.trim()).width>1020&&nameSize>40) {
-        nameSize-=2;
-        context.font=`800 ${nameSize}px Manrope, sans-serif`;
+      context.fillStyle = '#c5d5dd';
+      context.font = '700 24px Manrope, sans-serif';
+      context.fillText('THIS BADGE BELONGS TO', 600, 1000);
+      let nameSize = 88;
+      context.font = `800 ${nameSize}px Manrope, sans-serif`;
+      while (context.measureText(name.trim()).width > 1020 && nameSize > 40) {
+        nameSize -= 2;
+        context.font = `800 ${nameSize}px Manrope, sans-serif`;
       }
-      context.fillStyle='#fff8e7';
-      context.fillText(name.trim(),600,1110);
-      context.fillStyle=accent;
-      context.fillRect(165,1190,870,3);
-      context.fillStyle='#fff8e7';
-      context.font='700 30px Manrope, sans-serif';
-      context.fillText('12 DECEMBER 2026  ·  AHMEDABAD',600,1270);
-      const blob=await new Promise((resolve,reject)=>canvas.toBlob(result=>result?resolve(result):reject(new Error('Badge image export failed.')),'image/png'));
-      const downloadUrl=URL.createObjectURL(blob);
-      const link=document.createElement('a');
-      link.href=downloadUrl;
-      link.download=`aws-student-community-day-${badgeType}-badge.png`;
+      context.fillStyle = '#fff8e7';
+      context.fillText(name.trim(), 600, 1110);
+      context.fillStyle = accent;
+      context.fillRect(165, 1190, 870, 3);
+      context.fillStyle = '#fff8e7';
+      context.font = '700 30px Manrope, sans-serif';
+      context.fillText('12 DECEMBER 2026  ·  AHMEDABAD', 600, 1270);
+      const blob = await new Promise((resolve, reject) => canvas.toBlob(result => result ? resolve(result) : reject(new Error('Badge image export failed.')), 'image/png'));
+      const downloadUrl = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = downloadUrl;
+      link.download = `aws-student-community-day-${badgeType}-badge.png`;
       link.click();
-      setTimeout(()=>URL.revokeObjectURL(downloadUrl),1000);
+      setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
       setDownloaded(true);
     } catch {
       setError('Your badge could not be created. Please try a different photo.');
@@ -608,15 +608,15 @@ function BadgeCreator({enabled}) {
 
   return <section id="create-badge" className="badge-section">
     <div className="site-wrap content-section">
-      <SectionHeading eyebrow="MAKE IT YOURS" title="Create your" accent="badge." description="Make a badge for AWS Student Community Day Ahmedabad 2026 in three simple steps." enabled={enabled}/>
+      <SectionHeading eyebrow="MAKE IT YOURS" title="Create your" accent="badge." description="Make a badge for AWS Student Community Day Ahmedabad 2026 in three simple steps." enabled={enabled} />
       <div className="badge-creator-layout">
         <div className="badge-steps">
           <fieldset className="badge-type-picker">
             <legend>Choose your badge</legend>
             <div className="badge-type-options" role="radiogroup" aria-label="Badge type">
-              {['attendee','volunteer'].map(type=><label key={type} className={'badge-type-option'+(badgeType===type?' is-selected':'')}>
-                <input type="radio" name="badge-type" value={type} checked={badgeType===type} onChange={()=>{setBadgeType(type);setDownloaded(false);}}/>
-                <span>{type==='attendee'?'Attendee':'Volunteer'}</span>
+              {['attendee', 'volunteer'].map(type => <label key={type} className={'badge-type-option' + (badgeType === type ? ' is-selected' : '')}>
+                <input type="radio" name="badge-type" value={type} checked={badgeType === type} onChange={() => { setBadgeType(type); setDownloaded(false); }} />
+                <span>{type === 'attendee' ? 'Attendee' : 'Volunteer'}</span>
               </label>)}
             </div>
           </fieldset>
@@ -626,8 +626,8 @@ function BadgeCreator({enabled}) {
               <h3>Upload your photo</h3>
               <p>Choose a photo to personalize your badge.</p>
               <label className="badge-upload cta secondary">
-                <Upload size={17}/>{photoUrl?'Change photo':'Upload photo'}
-                <input type="file" accept="image/*" onChange={choosePhoto} aria-label="Upload your photo"/>
+                <Upload size={17} />{photoUrl ? 'Change photo' : 'Upload photo'}
+                <input type="file" accept="image/*" onChange={choosePhoto} aria-label="Upload your photo" />
               </label>
             </div>
           </div>
@@ -636,7 +636,7 @@ function BadgeCreator({enabled}) {
             <div className="badge-step-content">
               <label htmlFor="badge-name">Add your name</label>
               <p>It will appear on your event badge.</p>
-              <input id="badge-name" className="badge-name-input" type="text" value={name} onChange={event=>{setName(event.target.value);setError('');setDownloaded(false);}} placeholder="Your name" maxLength={40} autoComplete="name"/>
+              <input id="badge-name" className="badge-name-input" type="text" value={name} onChange={event => { setName(event.target.value); setError(''); setDownloaded(false); }} placeholder="Your name" maxLength={40} autoComplete="name" />
             </div>
           </div>
           <div className="badge-step">
@@ -644,20 +644,20 @@ function BadgeCreator({enabled}) {
             <div className="badge-step-content">
               <h3>Download your badge</h3>
               <p>Save your personalized badge as a PNG.</p>
-              <button type="button" className="cta" onClick={downloadBadge} disabled={!photoUrl||!name.trim()}><Download size={17}/>Download badge</button>
-              {error&&<p className="badge-message badge-error" role="alert">{error}</p>}
-              {downloaded&&<p className="badge-message" role="status">Your badge is ready to use!</p>}
+              <button type="button" className="cta" onClick={downloadBadge} disabled={!photoUrl || !name.trim()}><Download size={17} />Download badge</button>
+              {error && <p className="badge-message badge-error" role="alert">{error}</p>}
+              {downloaded && <p className="badge-message" role="status">Your badge is ready to use!</p>}
             </div>
           </div>
         </div>
         <Reveal enabled={enabled} className="badge-preview-wrap">
-          <div className={'badge-preview badge-preview-'+badgeType} aria-label={'Live '+badgeType+' badge preview'}>
+          <div className={'badge-preview badge-preview-' + badgeType} aria-label={'Live ' + badgeType + ' badge preview'}>
             <div className="badge-preview-header"><strong>AWS</strong><span>STUDENT COMMUNITY DAY</span></div>
             <p className="badge-preview-location">AHMEDABAD · 2026</p>
             <span className="badge-preview-type">{badgeType}</span>
-            <div className="badge-preview-photo">{photoUrl?<img src={photoUrl} alt="Badge photo preview"/>:<ImagePlus size={38} aria-hidden="true"/>}</div>
+            <div className="badge-preview-photo">{photoUrl ? <img src={photoUrl} alt="Badge photo preview" /> : <ImagePlus size={38} aria-hidden="true" />}</div>
             <p className="badge-preview-label">THIS BADGE BELONGS TO</p>
-            <p className="badge-preview-name">{name.trim()||'Your name here'}</p>
+            <p className="badge-preview-name">{name.trim() || 'Your name here'}</p>
             <div className="badge-preview-footer">12 DECEMBER 2026 <span>·</span> AHMEDABAD</div>
           </div>
           <p className="badge-preview-caption">Your badge preview</p>
@@ -667,111 +667,111 @@ function BadgeCreator({enabled}) {
   </section>;
 }
 
-function Gallery({enabled}) {
-  const [filter,setFilter]=useState('all');
-  const [showAll,setShowAll]=useState(false);
-  const [index,setIndex]=useState(null);
-  const dialog=useRef(null);
-  const touch=useRef(null);
-  const thumbnail=useRef(null);
-  const photoFrame=useRef(null);
-  const [direction,setDirection]=useState(1);
-  const filtered=filter==='all'?photos:photos.filter(photo=>photo.category===filter);
-  const shown=filter==='all'&&!showAll?filtered.slice(0,6):filtered;
-  const selected=index===null?null:shown[index];
-  const filters=[['all','All moments'],['sessions','Sessions'],['hands-on','Hands-on'],['community','Community'],['culture','Culture'],['tech-booth','Tech booth']];
-  useEffect(()=>{
-    const node=dialog.current;
-    if(index!==null&&!node.open) {
+function Gallery({ enabled }) {
+  const [filter, setFilter] = useState('all');
+  const [showAll, setShowAll] = useState(false);
+  const [index, setIndex] = useState(null);
+  const dialog = useRef(null);
+  const touch = useRef(null);
+  const thumbnail = useRef(null);
+  const photoFrame = useRef(null);
+  const [direction, setDirection] = useState(1);
+  const filtered = filter === 'all' ? photos : photos.filter(photo => photo.category === filter);
+  const shown = filter === 'all' && !showAll ? filtered.slice(0, 6) : filtered;
+  const selected = index === null ? null : shown[index];
+  const filters = [['all', 'All moments'], ['sessions', 'Sessions'], ['hands-on', 'Hands-on'], ['community', 'Community'], ['culture', 'Culture'], ['tech-booth', 'Tech booth']];
+  useEffect(() => {
+    const node = dialog.current;
+    if (index !== null && !node.open) {
       node.showModal();
       if (enabled && thumbnail.current && photoFrame.current) {
-        const frame=photoFrame.current;
-        const to=frame.getBoundingClientRect();
-        const from=thumbnail.current;
+        const frame = photoFrame.current;
+        const to = frame.getBoundingClientRect();
+        const from = thumbnail.current;
         frame.animate([
-          { transform: `translate(${from.left-to.left}px,${from.top-to.top}px) scale(${from.width/to.width},${from.height/to.height})`, opacity: .6 },
+          { transform: `translate(${from.left - to.left}px,${from.top - to.top}px) scale(${from.width / to.width},${from.height / to.height})`, opacity: .6 },
           { transform: 'none', opacity: 1 }
         ], { duration: 420, easing: 'cubic-bezier(.22,1,.36,1)' });
       }
     }
-    if(index===null&&node.open) node.close();
-  },[index,enabled]);
+    if (index === null && node.open) node.close();
+  }, [index, enabled]);
   function step(direction) {
     if (shown.length < 2) return;
     setDirection(direction);
-    setIndex(value=>(value+direction+shown.length)%shown.length);
+    setIndex(value => (value + direction + shown.length) % shown.length);
   }
   return <section id="glimpses" className="site-wrap content-section">
-    <SectionHeading eyebrow="GLIMPSES FROM 2025" title="The community" accent="in motion." description="Scenes from AWS Student Community Day Ahmedabad 2025 at Silver Oak University." enabled={enabled}/>
+    <SectionHeading eyebrow="GLIMPSES FROM 2025" title="The community" accent="in motion." description="Scenes from AWS Student Community Day Ahmedabad 2025 at Silver Oak University." enabled={enabled} />
     <div className="gallery-filters flex flex-wrap gap-2" role="group" aria-label="Filter past event photos">
-      {filters.map(([id,name])=><button key={id} type="button" className="filter" aria-pressed={filter===id} onClick={()=>{setFilter(id);setShowAll(false);setIndex(null);}}>{name}</button>)}
+      {filters.map(([id, name]) => <button key={id} type="button" className="filter" aria-pressed={filter === id} onClick={() => { setFilter(id); setShowAll(false); setIndex(null); }}>{name}</button>)}
     </div>
     <motion.div className="gallery-grid grid gap-4 sm:grid-cols-2 lg:grid-cols-3" key={filter}>
-      {shown.map((photo,i)=><Reveal key={photo.src} enabled={enabled} delay={i%3*.065}>
-        <button type="button" className="gallery-card" onClick={event=>{thumbnail.current=event.currentTarget.querySelector("img").getBoundingClientRect();setIndex(i);}} aria-label={'View '+photo.title}>
-          <span className="gallery-image"><img src={photo.src} alt={photo.alt} loading="lazy" /><span className="gallery-open"><ArrowUpRight size={20}/></span></span>
+      {shown.map((photo, i) => <Reveal key={photo.src} enabled={enabled} delay={i % 3 * .065}>
+        <button type="button" className="gallery-card" onClick={event => { thumbnail.current = event.currentTarget.querySelector("img").getBoundingClientRect(); setIndex(i); }} aria-label={'View ' + photo.title}>
+          <span className="gallery-image"><img src={photo.src} alt={photo.alt} loading="lazy" /><span className="gallery-open"><ArrowUpRight size={20} /></span></span>
           <span className="gallery-copy"><strong>{photo.title}</strong><span>{photo.label}</span></span>
         </button>
       </Reveal>)}
     </motion.div>
-    {filter==='all' && filtered.length>6 && (
+    {filter === 'all' && filtered.length > 6 && (
       <div className="mt-6 flex justify-center">
-        <button type="button" className="cta secondary" onClick={()=>setShowAll(v=>!v)}>
+        <button type="button" className="cta secondary" onClick={() => setShowAll(v => !v)}>
           {showAll ? 'Show less' : `View more (${filtered.length - 6} more)`}
-          <ChevronDown size={17} style={{ transform: showAll ? 'rotate(180deg)' : undefined, transition: 'transform .22s' }}/>
+          <ChevronDown size={17} style={{ transform: showAll ? 'rotate(180deg)' : undefined, transition: 'transform .22s' }} />
         </button>
       </div>
     )}
-    <dialog className="lightbox" ref={dialog} aria-label="Event photo viewer" onClose={()=>setIndex(null)} onClick={event=>{if(event.target===dialog.current)setIndex(null);}} onKeyDown={event=>{
-      if(event.key==='ArrowLeft'||event.key==='ArrowRight'){event.preventDefault();step(event.key==='ArrowLeft'?-1:1);}
+    <dialog className="lightbox" ref={dialog} aria-label="Event photo viewer" onClose={() => setIndex(null)} onClick={event => { if (event.target === dialog.current) setIndex(null); }} onKeyDown={event => {
+      if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') { event.preventDefault(); step(event.key === 'ArrowLeft' ? -1 : 1); }
     }}>
       {selected && <div className="lightbox-shell">
-        <div className="lightbox-top flex justify-between items-center"><span>{index+1} / {shown.length}</span><button type="button" className="scene-button" aria-label="Close photo viewer" onClick={()=>setIndex(null)}><X size={21}/></button></div>
-        <div ref={photoFrame} className="lightbox-photo" onTouchCancel={()=>{touch.current=null;}} onTouchStart={e=>{touch.current=e.touches[0].clientX;}} onTouchEnd={e=>{if(touch.current!==null){const delta=e.changedTouches[0].clientX-touch.current;if(Math.abs(delta)>45) step(delta<0?1:-1);touch.current=null;}}}>
+        <div className="lightbox-top flex justify-between items-center"><span>{index + 1} / {shown.length}</span><button type="button" className="scene-button" aria-label="Close photo viewer" onClick={() => setIndex(null)}><X size={21} /></button></div>
+        <div ref={photoFrame} className="lightbox-photo" onTouchCancel={() => { touch.current = null; }} onTouchStart={e => { touch.current = e.touches[0].clientX; }} onTouchEnd={e => { if (touch.current !== null) { const delta = e.changedTouches[0].clientX - touch.current; if (Math.abs(delta) > 45) step(delta < 0 ? 1 : -1); touch.current = null; } }}>
           <AnimatePresence initial={false} custom={direction}>
             <motion.img key={selected.src} src={selected.src} alt={selected.alt}
-              variants={{ enter: side=>({x:side*44,opacity:0}), visible:{x:0,opacity:1}, exit:side=>({x:-side*44,opacity:0}) }}
+              variants={{ enter: side => ({ x: side * 44, opacity: 0 }), visible: { x: 0, opacity: 1 }, exit: side => ({ x: -side * 44, opacity: 0 }) }}
               initial={enabled ? 'enter' : false} animate="visible" exit={enabled ? 'exit' : undefined}
-              custom={direction} transition={{duration:enabled ? .25 : 0}}/>
+              custom={direction} transition={{ duration: enabled ? .25 : 0 }} />
           </AnimatePresence>
         </div>
         <div className="lightbox-bottom flex justify-between items-center gap-4"><div><strong>{selected.title}</strong><p>{selected.caption}</p></div><div className="flex gap-2">
-          <button type="button" className="scene-button" aria-label="Previous photo" disabled={shown.length<2} onClick={()=>step(-1)}><ArrowLeft size={16}/></button>
-          <button type="button" className="scene-button" aria-label="Next photo" disabled={shown.length<2} onClick={()=>step(1)}><ArrowRight size={16}/></button>
+          <button type="button" className="scene-button" aria-label="Previous photo" disabled={shown.length < 2} onClick={() => step(-1)}><ArrowLeft size={16} /></button>
+          <button type="button" className="scene-button" aria-label="Next photo" disabled={shown.length < 2} onClick={() => step(1)}><ArrowRight size={16} /></button>
         </div></div>
       </div>}
     </dialog>
   </section>;
 }
 
-function Venue({enabled,saveDate}) {
-  const questions=[
-    ['When and where is the event?','Saturday, 12 December 2026, from 08:00 AM to 05:30 PM IST at Aryabhata Auditorium, 5th floor, EB-Block, Silver Oak University, Ahmedabad.'],
-    ['Is the schedule available?','Yes. The schedule section has all ten activities and their timings.'],
-    ['How can I register?','Registrations are open on KonfHub. Select Get Ticket in the navigation to open the registration page.'],
-    ['What topics will be covered?','Explore Behind AWS Scenes, DevSecOps, Quantum, AI Agents, Robotics, and IoT TwinMaker in the technical tracks section.']
+function Venue({ enabled, saveDate }) {
+  const questions = [
+    ['When and where is the event?', 'Saturday, 12 December 2026, from 08:00 AM to 05:30 PM IST at Aryabhata Auditorium, 5th floor, EB-Block, Silver Oak University, Ahmedabad.'],
+    ['Is the schedule available?', 'Yes. The schedule section has all ten activities and their timings.'],
+    ['How can I register?', 'Registrations are open on KonfHub. Select Get Ticket in the navigation to open the registration page.'],
+    ['What topics will be covered?', 'Explore Behind AWS Scenes, DevSecOps, Quantum, AI Agents, Robotics, and IoT TwinMaker in the technical tracks section.']
   ];
   return <>
     <section id="venue" className="venue-section">
       <div className="site-wrap content-section venue-layout grid items-center gap-8 lg:grid-cols-2">
         <div>
-          <SectionHeading eyebrow="THE VENUE" title="See you at" accent="Silver Oak." enabled={enabled}/>
+          <SectionHeading eyebrow="THE VENUE" title="See you at" accent="Silver Oak." enabled={enabled} />
           <Reveal enabled={enabled} delay={.08} className="venue-info">
-            <address><MapPin size={21}/><div><strong>Aryabhata Auditorium</strong><br/>5th floor, EB-Block<br/>Silver Oak University, Ahmedabad, Gujarat</div></address>
-            <p className="venue-time flex items-center gap-3"><CalendarDays size={20}/>Saturday, 12 December 2026 · 08:00 AM IST</p>
-            <div className="flex flex-wrap gap-3"><a href={mapUrl} target="_blank" rel="noreferrer" className="cta">Get directions <ArrowUpRight size={17}/></a><button type="button" className="cta secondary" onClick={saveDate}>Save the date <CalendarDays size={17}/></button></div>
+            <address><MapPin size={21} /><div><strong>Aryabhata Auditorium</strong><br />5th floor, EB-Block<br />Silver Oak University, Ahmedabad, Gujarat</div></address>
+            <p className="venue-time flex items-center gap-3"><CalendarDays size={20} />Saturday, 12 December 2026 · 08:00 AM IST</p>
+            <div className="flex flex-wrap gap-3"><a href={mapUrl} target="_blank" rel="noreferrer" className="cta">Get directions <ArrowUpRight size={17} /></a><button type="button" className="cta secondary" onClick={saveDate}>Save the date <CalendarDays size={17} /></button></div>
           </Reveal>
         </div>
-        <Reveal enabled={enabled} className="campus"><img src={asset('silver-oak-campus.jpg')} alt="Silver Oak University campus in Ahmedabad" loading="lazy"/><span>Silver Oak University</span></Reveal>
+        <Reveal enabled={enabled} className="campus"><img src={asset('silver-oak-campus.jpg')} alt="Silver Oak University campus in Ahmedabad" loading="lazy" /><span>Silver Oak University</span></Reveal>
       </div>
     </section>
     <section className="site-wrap content-section faq">
-      <SectionHeading eyebrow="EVENT FAQ" title="Good to" accent="know." enabled={enabled}/>
-      <div className="faq-list">{questions.map(([question,answer])=><details key={question}><summary>{question}<ChevronDown size={19}/></summary><p>{answer}</p></details>)}</div>
+      <SectionHeading eyebrow="EVENT FAQ" title="Good to" accent="know." enabled={enabled} />
+      <div className="faq-list">{questions.map(([question, answer]) => <details key={question}><summary>{question}<ChevronDown size={19} /></summary><p>{answer}</p></details>)}</div>
     </section>
     <section id="qa" className="qa-section">
       <div className="site-wrap content-section">
-        <SectionHeading eyebrow="QUESTIONS & ANSWERS" title="Still curious?" accent="We've got you." description="More answers about the event will be shared here soon." enabled={enabled}/>
+        <SectionHeading eyebrow="QUESTIONS & ANSWERS" title="Still curious?" accent="We've got you." description="More answers about the event will be shared here soon." enabled={enabled} />
         <Reveal enabled={enabled}>
           <article className="qa-card">
             <span className="qa-mark" aria-hidden="true">Q&amp;A</span>
@@ -779,7 +779,7 @@ function Venue({enabled,saveDate}) {
               <h3>More questions, more answers</h3>
               <p>We’re putting together helpful answers for attendees. Check back soon!</p>
             </div>
-            <span className="community-status"><span aria-hidden="true"/> Revealing soon</span>
+            <span className="community-status"><span aria-hidden="true" /> Revealing soon</span>
           </article>
         </Reveal>
       </div>
@@ -788,44 +788,44 @@ function Venue({enabled,saveDate}) {
 }
 
 function App() {
-  const enabled=!useReducedMotion();
-  const [toast,setToast]=useState(false);
-  const toastTimer=useRef(null);
-  useEffect(()=>{
-    document.documentElement.dataset.motion=enabled?'on':'off';
-  },[enabled]);
-  useEffect(()=>()=>clearTimeout(toastTimer.current),[]);
+  const enabled = !useReducedMotion();
+  const [toast, setToast] = useState(false);
+  const toastTimer = useRef(null);
+  useEffect(() => {
+    document.documentElement.dataset.motion = enabled ? 'on' : 'off';
+  }, [enabled]);
+  useEffect(() => () => clearTimeout(toastTimer.current), []);
   function saveDate() {
-    const stamp=new Date().toISOString().replace(/[-:]|\.\d{3}/g,'');
-    const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//SCD Ahmedabad//Event Calendar//EN','BEGIN:VEVENT','UID:aws-scd-ahmedabad-2026@silveroak','DTSTAMP:'+stamp,'DTSTART:20261212T023000Z','DTEND:20261212T120000Z','SUMMARY:AWS Student Community Day Ahmedabad 2026','LOCATION:Aryabhata Auditorium\\, 5th floor\\, EB-Block\\, Silver Oak University\\, Ahmedabad','END:VEVENT','END:VCALENDAR',''].join('\r\n');
-    const url=URL.createObjectURL(new Blob([ics],{type:'text/calendar;charset=utf-8'}));
-    const link=document.createElement('a');
-    link.href=url;
-    link.download='AWS-SCD-Ahmedabad-2026.ics';
+    const stamp = new Date().toISOString().replace(/[-:]|\.\d{3}/g, '');
+    const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//SCD Ahmedabad//Event Calendar//EN', 'BEGIN:VEVENT', 'UID:aws-scd-ahmedabad-2026@silveroak', 'DTSTAMP:' + stamp, 'DTSTART:20261212T023000Z', 'DTEND:20261212T120000Z', 'SUMMARY:AWS Student Community Day Ahmedabad 2026', 'LOCATION:Aryabhata Auditorium\\, 5th floor\\, EB-Block\\, Silver Oak University\\, Ahmedabad', 'END:VEVENT', 'END:VCALENDAR', ''].join('\r\n');
+    const url = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'AWS-SCD-Ahmedabad-2026.ics';
     link.click();
-    setTimeout(()=>URL.revokeObjectURL(url),1000);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
     setToast(true);
     clearTimeout(toastTimer.current);
-    toastTimer.current=setTimeout(()=>setToast(false),3200);
+    toastTimer.current = setTimeout(() => setToast(false), 3200);
   }
-  useEffect(()=>{
-    const id=location.hash.slice(1);
-    if(id) requestAnimationFrame(()=>document.getElementById(id)?.scrollIntoView({behavior:'instant'}));
-  },[]);
-  return <MotionConfig reducedMotion={enabled?'never':'always'}>
+  useEffect(() => {
+    const id = location.hash.slice(1);
+    if (id) requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ behavior: 'instant' }));
+  }, []);
+  return <MotionConfig reducedMotion={enabled ? 'never' : 'always'}>
     <div id="top"><a className="skip-link" href="#main">Skip to content</a>
-      <Header enabled={enabled}/>
+      <Header enabled={enabled} />
       <main id="main">
-        <Hero enabled={enabled} saveDate={saveDate}/>
-        <Experience enabled={enabled}/>
-        <Tracks enabled={enabled}/>
-        <Schedule enabled={enabled}/>
-        <Sponsors enabled={enabled}/>
-        <Community enabled={enabled}/>
-        <Volunteers enabled={enabled}/>
-        <BadgeCreator enabled={enabled}/>
-        <Gallery enabled={enabled}/>
-        <Venue enabled={enabled} saveDate={saveDate}/>
+        <Hero enabled={enabled} saveDate={saveDate} />
+        <Experience enabled={enabled} />
+        <Tracks enabled={enabled} />
+        <Schedule enabled={enabled} />
+        <Sponsors enabled={enabled} />
+        <Community enabled={enabled} />
+        <Volunteers enabled={enabled} />
+        <BadgeCreator enabled={enabled} />
+        <Gallery enabled={enabled} />
+        <Venue enabled={enabled} saveDate={saveDate} />
       </main>
       <footer className="site-footer" id="contact">
         <div className="site-wrap footer-shell">
@@ -874,13 +874,13 @@ function App() {
               <h3 className="footer-heading">Follow Us</h3>
               <div className="footer-socials" aria-label="Social media">
                 <a href="https://www.linkedin.com" target="_blank" rel="noreferrer" aria-label="LinkedIn">
-                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect width="4" height="12" x="2" y="9"/><circle cx="4" cy="4" r="2"/></svg>
+                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z" /><rect width="4" height="12" x="2" y="9" /><circle cx="4" cy="4" r="2" /></svg>
                 </a>
                 <a href="https://www.instagram.com" target="_blank" rel="noreferrer" aria-label="Instagram">
-                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect width="20" height="20" x="2" y="2" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" x2="17.51" y1="6.5" y2="6.5"/></svg>
+                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect width="20" height="20" x="2" y="2" rx="5" ry="5" /><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" /><line x1="17.5" x2="17.51" y1="6.5" y2="6.5" /></svg>
                 </a>
                 <a href="https://x.com" target="_blank" rel="noreferrer" aria-label="X">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" /></svg>
                 </a>
               </div>
               <p className="footer-social-copy">Stay connected with us on social media for the latest updates, events, and cloud computing insights!</p>
@@ -892,12 +892,12 @@ function App() {
               <span>© 2026 AWS Student Community Day Ahmedabad. All rights reserved.</span>
               <em>Organized by AWS Student Builder Group · Silver Oak University</em>
             </div>
-            <a href="#top" className="back-top">Back to top <ArrowUp size={17}/></a>
+            <a href="#top" className="back-top">Back to top <ArrowUp size={17} /></a>
           </div>
         </div>
       </footer>
-      <div className="toast-holder" role="status" aria-live="polite"><AnimatePresence>{toast&&<motion.div className="toast" initial={enabled?{opacity:0,y:10}:false} animate={{opacity:1,y:0}} exit={{opacity:0}} transition={{duration:enabled?.2:0}}>Calendar file downloaded</motion.div>}</AnimatePresence></div>
-      <ScdBot enabled={enabled}/>
+      <div className="toast-holder" role="status" aria-live="polite"><AnimatePresence>{toast && <motion.div className="toast" initial={enabled ? { opacity: 0, y: 10 } : false} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: enabled ? .2 : 0 }}>Calendar file downloaded</motion.div>}</AnimatePresence></div>
+      <ScdBot enabled={enabled} />
     </div>
   </MotionConfig>;
 }
