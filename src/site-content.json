@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "updatedAt": null,
+  "speakers": {
+    "revealed": false,
+    "items": []
+  },
+  "sponsors": {
+    "revealed": false,
+    "items": []
+  },
+  "community": {
+    "revealed": false,
+    "items": []
+  },
+  "volunteers": {
+    "revealed": false,
+    "items": []
+  },
+  "qa": {
+    "revealed": false,
+    "items": []
+  }
+}

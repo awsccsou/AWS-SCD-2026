@@ -1,11 +1,15 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { AnimatePresence, motion, useReducedMotion, MotionConfig, useScroll, useSpring, useTransform } from 'motion/react';
 import { ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, CalendarDays, ChevronDown, Cloud, Code2, Cpu, Download, ImagePlus, Mail, MapPin, Maximize, Menu, Mic, Minimize, Phone, Radio, Shield, Sparkles, Upload, Users, X } from 'lucide-react';
 import { photos, sessions, tracks } from './event-data';
+import { getPublishedItems, loadSiteContent, subscribeSiteContent } from './contentStore';
 import { CloudBackdrop, resetTrackTilt, ScrollKite, tiltTrack, TrackAnimation, TrackNetwork } from './event-motion';
 import { ScdBot } from './ScdBot';
 import './styles.css';
+
+const AdminPanel = lazy(() => import('./AdminPanel').then((mod) => ({ default: mod.AdminPanel })));
+const isAdminPath = () => window.location.pathname.replace(/\/+$/, '').toLowerCase() === '/admin';
 
 const navigation = [['the-day', 'The Experience'], ['tracks', 'Tracks'], ['lineup', 'Schedule'], ['sponsors', 'Sponsors'], ['community', 'Community Partners'], ['volunteers', 'Volunteers'], ['glimpses', 'Glimpses'], ['create-badge', 'Get Badge'], ['venue', 'Venue']];
 const headerNavigation = navigation;
@@ -430,72 +434,183 @@ function TimelineRow({ title, items, enabled }) {
   </section>;
 }
 
-function Schedule({ enabled }) {
+function Schedule({ enabled, speakersSection }) {
+  const publishedSpeakers = getPublishedItems(speakersSection);
   return <section className="schedule-section" id="lineup"><ScrollAccent enabled={enabled} dark />
     <div className="site-wrap content-section">
       <SectionHeading eyebrow="EVENT SCHEDULE" title="Plan your" accent="community day." description="Saturday, 12 December 2026 · 08:00 AM–05:30 PM IST" enabled={enabled} />
       <TimelineRow title="Morning" items={sessions.slice(0, 5)} enabled={enabled} />
       <TimelineRow title="Afternoon" items={sessions.slice(5)} enabled={enabled} />
       <p className="schedule-note">All times are in IST. Some afternoon activities overlap.</p>
-      <Reveal enabled={enabled} className="speakers flex items-center gap-4">
-        <span className="speaker-icon"><Mic size={25} /></span><div><h3>Speakers revealing soon</h3><p>Check back for the full lineup.</p></div>
-      </Reveal>
+      {publishedSpeakers.length === 0 ? (
+        <Reveal enabled={enabled} className="speakers flex items-center gap-4">
+          <span className="speaker-icon"><Mic size={25} /></span><div><h3>Speakers revealing soon</h3><p>Check back for the full lineup.</p></div>
+        </Reveal>
+      ) : (
+        <div className="speakers-revealed">
+          <div className="speakers-revealed-head">
+            <span className="speaker-icon"><Mic size={23} /></span>
+            <div>
+              <h3>Featured Speakers</h3>
+              <p>Meet the voices sharing cloud insights and builder stories at AWS SCD 2026.</p>
+            </div>
+          </div>
+          <div className="revealed-speakers-grid">
+            {publishedSpeakers.map((speaker, i) => (
+              <Reveal key={speaker.id || speaker.name + i} enabled={enabled} delay={(i % 3) * 0.06}>
+                <article className="revealed-speaker-card">
+                  <div className="revealed-speaker-top">
+                    <div className="revealed-avatar dark-avatar">
+                      {speaker.avatarUrl ? <img src={speaker.avatarUrl} alt={speaker.name} loading="lazy" /> : <span>{speaker.name.slice(0, 2).toUpperCase()}</span>}
+                    </div>
+                    <div className="revealed-speaker-meta">
+                      {speaker.track && <span className="revealed-pill dark-pill">{speaker.track}</span>}
+                      <h4>{speaker.name}</h4>
+                      {(speaker.role || speaker.company) && (
+                        <p className="revealed-role">{[speaker.role, speaker.company].filter(Boolean).join(' · ')}</p>
+                      )}
+                    </div>
+                  </div>
+                  {speaker.topic && <p className="revealed-topic">{speaker.topic}</p>}
+                  {speaker.bio && <p className="revealed-bio">{speaker.bio}</p>}
+                  {speaker.linkedinUrl && (
+                    <a className="revealed-link dark-link" href={speaker.linkedinUrl} target="_blank" rel="noreferrer">
+                      Connect <ArrowUpRight size={14} />
+                    </a>
+                  )}
+                </article>
+              </Reveal>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   </section>;
 }
 
-function Community({ enabled }) {
+function Community({ enabled, section }) {
+  const items = getPublishedItems(section);
   return <section id="community" className="community-section">
     <div className="site-wrap content-section">
       <SectionHeading eyebrow="COMMUNITY PARTNERS" title="Meet our" accent="community partners." description="Meet the people and organizations helping make this community day happen." enabled={enabled} />
       <div className="community-grid">
-        <Reveal enabled={enabled}>
-          <article className="community-card">
-            <span className="community-icon"><Users size={23} aria-hidden="true" /></span>
-            <div className="community-card-copy">
-              <h3>Community partners</h3>
-              <span className="community-status"><span aria-hidden="true" /> Revealing soon</span>
-            </div>
-          </article>
-        </Reveal>
+        {items.length === 0 ? (
+          <Reveal enabled={enabled}>
+            <article className="community-card">
+              <span className="community-icon"><Users size={23} aria-hidden="true" /></span>
+              <div className="community-card-copy">
+                <h3>Community partners</h3>
+                <span className="community-status"><span aria-hidden="true" /> Revealing soon</span>
+              </div>
+            </article>
+          </Reveal>
+        ) : (
+          items.map((partner, i) => (
+            <Reveal key={partner.id || partner.name + i} enabled={enabled} delay={(i % 3) * 0.06}>
+              <article className="community-card revealed-card">
+                <span className="community-icon revealed-logo-box">
+                  {partner.logoUrl ? <img src={partner.logoUrl} alt={partner.name} loading="lazy" /> : <Users size={23} aria-hidden="true" />}
+                </span>
+                <div className="community-card-copy">
+                  <h3>{partner.name}</h3>
+                  {(partner.type || partner.city) && (
+                    <span className="community-status"><span aria-hidden="true" /> {[partner.type, partner.city].filter(Boolean).join(' · ')}</span>
+                  )}
+                  {partner.websiteUrl && (
+                    <a className="revealed-link" href={partner.websiteUrl} target="_blank" rel="noreferrer">
+                      Visit community <ArrowUpRight size={14} />
+                    </a>
+                  )}
+                </div>
+              </article>
+            </Reveal>
+          ))
+        )}
       </div>
     </div>
   </section>;
 }
 
-function Sponsors({ enabled }) {
+function Sponsors({ enabled, section }) {
+  const items = getPublishedItems(section);
   return <section id="sponsors" className="community-section sponsor-section">
     <div className="site-wrap content-section">
       <SectionHeading eyebrow="OUR SPONSORS" title="Powered by" accent="our sponsors." description="Meet the organizations supporting AWS Student Community Day Ahmedabad 2026." enabled={enabled} />
-      <div className="community-grid">
-        <Reveal enabled={enabled}>
-          <article className="community-card">
-            <span className="community-icon"><Cloud size={23} aria-hidden="true" /></span>
-            <div className="community-card-copy">
-              <h3>Sponsors</h3>
-              <span className="community-status"><span aria-hidden="true" /> Revealing soon</span>
-            </div>
-          </article>
-        </Reveal>
+      <div className={'community-grid' + (items.length > 0 ? ' is-revealed' : '')}>
+        {items.length === 0 ? (
+          <Reveal enabled={enabled}>
+            <article className="community-card">
+              <span className="community-icon"><Cloud size={23} aria-hidden="true" /></span>
+              <div className="community-card-copy">
+                <h3>Sponsors</h3>
+                <span className="community-status"><span aria-hidden="true" /> Revealing soon</span>
+              </div>
+            </article>
+          </Reveal>
+        ) : (
+          items.map((sponsor, i) => (
+            <Reveal key={sponsor.id || sponsor.name + i} enabled={enabled} delay={(i % 3) * 0.06}>
+              <article className="community-card revealed-card">
+                <span className="community-icon revealed-logo-box">
+                  {sponsor.logoUrl ? <img src={sponsor.logoUrl} alt={sponsor.name} loading="lazy" /> : <Cloud size={23} aria-hidden="true" />}
+                </span>
+                <div className="community-card-copy">
+                  {sponsor.tier && <span className="community-status"><span aria-hidden="true" /> {sponsor.tier}</span>}
+                  <h3 style={{ marginTop: sponsor.tier ? 8 : 0 }}>{sponsor.name}</h3>
+                  {sponsor.description && <p className="revealed-card-desc">{sponsor.description}</p>}
+                  {sponsor.websiteUrl && (
+                    <a className="revealed-link" href={sponsor.websiteUrl} target="_blank" rel="noreferrer">
+                      Visit sponsor <ArrowUpRight size={14} />
+                    </a>
+                  )}
+                </div>
+              </article>
+            </Reveal>
+          ))
+        )}
       </div>
     </div>
   </section>;
 }
 
-function Volunteers({ enabled }) {
+function Volunteers({ enabled, section }) {
+  const items = getPublishedItems(section);
   return <section id="volunteers" className="community-section volunteer-section">
     <div className="site-wrap content-section">
       <SectionHeading eyebrow="JOIN THE TEAM" title="Meet our" accent="volunteers." description="The people bringing AWS Student Community Day Ahmedabad 2026 to life." enabled={enabled} />
       <div className="community-grid">
-        <Reveal enabled={enabled}>
-          <article className="community-card">
-            <span className="community-icon"><Sparkles size={23} aria-hidden="true" /></span>
-            <div className="community-card-copy">
-              <h3>Volunteers</h3>
-              <span className="community-status"><span aria-hidden="true" /> Revealing soon</span>
-            </div>
-          </article>
-        </Reveal>
+        {items.length === 0 ? (
+          <Reveal enabled={enabled}>
+            <article className="community-card">
+              <span className="community-icon"><Sparkles size={23} aria-hidden="true" /></span>
+              <div className="community-card-copy">
+                <h3>Volunteers</h3>
+                <span className="community-status"><span aria-hidden="true" /> Revealing soon</span>
+              </div>
+            </article>
+          </Reveal>
+        ) : (
+          items.map((volunteer, i) => (
+            <Reveal key={volunteer.id || volunteer.name + i} enabled={enabled} delay={(i % 3) * 0.06}>
+              <article className="community-card revealed-card">
+                <span className="community-icon revealed-avatar-circle">
+                  {volunteer.avatarUrl ? <img src={volunteer.avatarUrl} alt={volunteer.name} loading="lazy" /> : <strong>{volunteer.name.slice(0, 2).toUpperCase()}</strong>}
+                </span>
+                <div className="community-card-copy">
+                  <h3>{volunteer.name}</h3>
+                  {(volunteer.role || volunteer.team) && (
+                    <span className="community-status"><span aria-hidden="true" /> {[volunteer.role, volunteer.team].filter(Boolean).join(' · ')}</span>
+                  )}
+                  {volunteer.linkedinUrl && (
+                    <a className="revealed-link" href={volunteer.linkedinUrl} target="_blank" rel="noreferrer">
+                      Profile <ArrowUpRight size={14} />
+                    </a>
+                  )}
+                </div>
+              </article>
+            </Reveal>
+          ))
+        )}
       </div>
     </div>
   </section>;
@@ -744,13 +859,14 @@ function Gallery({ enabled }) {
   </section>;
 }
 
-function Venue({ enabled, saveDate }) {
+function Venue({ enabled, saveDate, qaSection }) {
   const questions = [
     ['When and where is the event?', 'Saturday, 12 December 2026, from 08:00 AM to 05:30 PM IST at Aryabhata Auditorium, 5th floor, EB-Block, Silver Oak University, Ahmedabad.'],
     ['Is the schedule available?', 'Yes. The schedule section has all ten activities and their timings.'],
     ['How can I register?', 'Registrations are open on KonfHub. Select Get Ticket in the navigation to open the registration page.'],
     ['What topics will be covered?', 'Explore Behind AWS Scenes, DevSecOps, Quantum, AI Agents, Robotics, and IoT TwinMaker in the technical tracks section.']
   ];
+  const extraQa = getPublishedItems(qaSection);
   return <>
     <section id="venue" className="venue-section">
       <div className="site-wrap content-section venue-layout grid items-center gap-8 lg:grid-cols-2">
@@ -771,30 +887,51 @@ function Venue({ enabled, saveDate }) {
     </section>
     <section id="qa" className="qa-section">
       <div className="site-wrap content-section">
-        <SectionHeading eyebrow="QUESTIONS & ANSWERS" title="Still curious?" accent="We've got you." description="More answers about the event will be shared here soon." enabled={enabled} />
-        <Reveal enabled={enabled}>
-          <article className="qa-card">
-            <span className="qa-mark" aria-hidden="true">Q&amp;A</span>
-            <div className="qa-card-copy">
-              <h3>More questions, more answers</h3>
-              <p>We’re putting together helpful answers for attendees. Check back soon!</p>
-            </div>
-            <span className="community-status"><span aria-hidden="true" /> Revealing soon</span>
-          </article>
-        </Reveal>
+        <SectionHeading
+          eyebrow="QUESTIONS & ANSWERS"
+          title="Still curious?"
+          accent="We've got you."
+          description={extraQa.length > 0 ? 'Answers to common questions from the community.' : 'More answers about the event will be shared here soon.'}
+          enabled={enabled}
+        />
+        {extraQa.length === 0 ? (
+          <Reveal enabled={enabled}>
+            <article className="qa-card">
+              <span className="qa-mark" aria-hidden="true">Q&amp;A</span>
+              <div className="qa-card-copy">
+                <h3>More questions, more answers</h3>
+                <p>We’re putting together helpful answers for attendees. Check back soon!</p>
+              </div>
+              <span className="community-status"><span aria-hidden="true" /> Revealing soon</span>
+            </article>
+          </Reveal>
+        ) : (
+          <div className="faq-list qa-revealed-list">
+            {extraQa.map((item, i) => (
+              <details key={item.id || item.question + i}>
+                <summary>
+                  <span className="qa-summary-title">
+                    {item.category && <span className="community-status">{item.category}</span>}
+                    <span>{item.question}</span>
+                  </span>
+                  <ChevronDown size={19} />
+                </summary>
+                <p>{item.answer}</p>
+              </details>
+            ))}
+          </div>
+        )}
       </div>
     </section>
   </>;
 }
 
-function App() {
-  const enabled = !useReducedMotion();
+function PublicSite({ enabled }) {
   const [toast, setToast] = useState(false);
+  const [siteContent, setSiteContent] = useState(() => loadSiteContent());
   const toastTimer = useRef(null);
-  useEffect(() => {
-    document.documentElement.dataset.motion = enabled ? 'on' : 'off';
-  }, [enabled]);
   useEffect(() => () => clearTimeout(toastTimer.current), []);
+  useEffect(() => subscribeSiteContent(setSiteContent), []);
   function saveDate() {
     const stamp = new Date().toISOString().replace(/[-:]|\.\d{3}/g, '');
     const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//SCD Ahmedabad//Event Calendar//EN', 'BEGIN:VEVENT', 'UID:aws-scd-ahmedabad-2026@silveroak', 'DTSTAMP:' + stamp, 'DTSTART:20261212T023000Z', 'DTEND:20261212T120000Z', 'SUMMARY:AWS Student Community Day Ahmedabad 2026', 'LOCATION:Aryabhata Auditorium\\, 5th floor\\, EB-Block\\, Silver Oak University\\, Ahmedabad', 'END:VEVENT', 'END:VCALENDAR', ''].join('\r\n');
@@ -812,93 +949,113 @@ function App() {
     const id = location.hash.slice(1);
     if (id) requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ behavior: 'instant' }));
   }, []);
-  return <MotionConfig reducedMotion={enabled ? 'never' : 'always'}>
-    <div id="top"><a className="skip-link" href="#main">Skip to content</a>
-      <Header enabled={enabled} />
-      <main id="main">
-        <Hero enabled={enabled} saveDate={saveDate} />
-        <Experience enabled={enabled} />
-        <Tracks enabled={enabled} />
-        <Schedule enabled={enabled} />
-        <Sponsors enabled={enabled} />
-        <Community enabled={enabled} />
-        <Volunteers enabled={enabled} />
-        <BadgeCreator enabled={enabled} />
-        <Gallery enabled={enabled} />
-        <Venue enabled={enabled} saveDate={saveDate} />
-      </main>
-      <footer className="site-footer" id="contact">
-        <div className="site-wrap footer-shell">
-          <div className="footer-grid">
-            <div className="footer-brand-col">
-              <a className="footer-brand" href="/#top" aria-label="AWS Student Community Day Ahmedabad 2026 home">
-                <img className="university-logo" src={asset('silver-oak-logo.png')} alt="Silver Oak University" />
-                <span className="brand-divider" />
-                <img className="builder-logo" src={asset('aws-builder-logo-2026.png')} alt="AWS Student Builder Group at Silver Oak University" />
-              </a>
-              <address className="footer-address">
-                352/353, Silver Oak University, 370/371, near Bhavik Publication, Gota, Ahmedabad, Gujarat 382481
-              </address>
-            </div>
-
-            <div className="footer-links-col">
-              <h3 className="footer-heading">Quick Links</h3>
-              <ul className="footer-links">
-                {navigation.map(([id, label]) => (
-                  <li key={id}><a href={'/#' + id}>{label}</a></li>
-                ))}
-                <li><a href={registrationUrl} target="_blank" rel="noreferrer">Get Ticket <ArrowUpRight size={14} /></a></li>
-              </ul>
-            </div>
-
-            <div className="footer-contact-col">
-              <h3 className="footer-heading">Contact Team</h3>
-              <div className="footer-contact-card">
-                <div className="footer-contact-item">
-                  <strong>Rishi Amrutiya</strong>
-                  <a href="tel:+916352474784"><Phone size={15} aria-hidden="true" /> +91 63524 74784</a>
-                </div>
-                <div className="footer-contact-divider" aria-hidden="true" />
-                <div className="footer-contact-item">
-                  <strong>Prince Sabalpara</strong>
-                  <a href="tel:+918780197250"><Phone size={15} aria-hidden="true" /> +91 87801 97250</a>
-                </div>
-              </div>
-              <a className="footer-email-card" href="mailto:awssbg@silveroakuni.ac.in">
-                <Mail size={16} aria-hidden="true" />
-                <span>awssbg@silveroakuni.ac.in</span>
-              </a>
-            </div>
-
-            <div className="footer-social-col">
-              <h3 className="footer-heading">Follow Us</h3>
-              <div className="footer-socials" aria-label="Social media">
-                <a href="https://www.linkedin.com" target="_blank" rel="noreferrer" aria-label="LinkedIn">
-                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z" /><rect width="4" height="12" x="2" y="9" /><circle cx="4" cy="4" r="2" /></svg>
-                </a>
-                <a href="https://www.instagram.com" target="_blank" rel="noreferrer" aria-label="Instagram">
-                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect width="20" height="20" x="2" y="2" rx="5" ry="5" /><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" /><line x1="17.5" x2="17.51" y1="6.5" y2="6.5" /></svg>
-                </a>
-                <a href="https://x.com" target="_blank" rel="noreferrer" aria-label="X">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" /></svg>
-                </a>
-              </div>
-              <p className="footer-social-copy">Stay connected with us on social media for the latest updates, events, and cloud computing insights!</p>
-            </div>
+  return <div id="top"><a className="skip-link" href="#main">Skip to content</a>
+    <Header enabled={enabled} />
+    <main id="main">
+      <Hero enabled={enabled} saveDate={saveDate} />
+      <Experience enabled={enabled} />
+      <Tracks enabled={enabled} />
+      <Schedule enabled={enabled} speakersSection={siteContent.speakers} />
+      <Sponsors enabled={enabled} section={siteContent.sponsors} />
+      <Community enabled={enabled} section={siteContent.community} />
+      <Volunteers enabled={enabled} section={siteContent.volunteers} />
+      <BadgeCreator enabled={enabled} />
+      <Gallery enabled={enabled} />
+      <Venue enabled={enabled} saveDate={saveDate} qaSection={siteContent.qa} />
+    </main>
+    <footer className="site-footer" id="contact">
+      <div className="site-wrap footer-shell">
+        <div className="footer-grid">
+          <div className="footer-brand-col">
+            <a className="footer-brand" href="/#top" aria-label="AWS Student Community Day Ahmedabad 2026 home">
+              <img className="university-logo" src={asset('silver-oak-logo.png')} alt="Silver Oak University" />
+              <span className="brand-divider" />
+              <img className="builder-logo" src={asset('aws-builder-logo-2026.png')} alt="AWS Student Builder Group at Silver Oak University" />
+            </a>
+            <address className="footer-address">
+              352/353, Silver Oak University, 370/371, near Bhavik Publication, Gota, Ahmedabad, Gujarat 382481
+            </address>
           </div>
 
-          <div className="footer-bottom">
-            <div className="footer-legal">
-              <span>© 2026 AWS Student Community Day Ahmedabad. All rights reserved.</span>
-              <em>Organized by AWS Student Builder Group · Silver Oak University</em>
+          <div className="footer-links-col">
+            <h3 className="footer-heading">Quick Links</h3>
+            <ul className="footer-links">
+              {navigation.map(([id, label]) => (
+                <li key={id}><a href={'/#' + id}>{label}</a></li>
+              ))}
+              <li><a href={registrationUrl} target="_blank" rel="noreferrer">Get Ticket <ArrowUpRight size={14} /></a></li>
+            </ul>
+          </div>
+
+          <div className="footer-contact-col">
+            <h3 className="footer-heading">Contact Team</h3>
+            <div className="footer-contact-card">
+              <div className="footer-contact-item">
+                <strong>Rishi Amrutiya</strong>
+                <a href="tel:+916352474784"><Phone size={15} aria-hidden="true" /> +91 63524 74784</a>
+              </div>
+              <div className="footer-contact-divider" aria-hidden="true" />
+              <div className="footer-contact-item">
+                <strong>Prince Sabalpara</strong>
+                <a href="tel:+918780197250"><Phone size={15} aria-hidden="true" /> +91 87801 97250</a>
+              </div>
             </div>
-            <a href="#top" className="back-top">Back to top <ArrowUp size={17} /></a>
+            <a className="footer-email-card" href="mailto:awssbg@silveroakuni.ac.in">
+              <Mail size={16} aria-hidden="true" />
+              <span>awssbg@silveroakuni.ac.in</span>
+            </a>
+          </div>
+
+          <div className="footer-social-col">
+            <h3 className="footer-heading">Follow Us</h3>
+            <div className="footer-socials" aria-label="Social media">
+              <a href="https://www.linkedin.com" target="_blank" rel="noreferrer" aria-label="LinkedIn">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z" /><rect width="4" height="12" x="2" y="9" /><circle cx="4" cy="4" r="2" /></svg>
+              </a>
+              <a href="https://www.instagram.com" target="_blank" rel="noreferrer" aria-label="Instagram">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect width="20" height="20" x="2" y="2" rx="5" ry="5" /><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" /><line x1="17.5" x2="17.51" y1="6.5" y2="6.5" /></svg>
+              </a>
+              <a href="https://x.com" target="_blank" rel="noreferrer" aria-label="X">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" /></svg>
+              </a>
+            </div>
+            <p className="footer-social-copy">Stay connected with us on social media for the latest updates, events, and cloud computing insights!</p>
           </div>
         </div>
-      </footer>
-      <div className="toast-holder" role="status" aria-live="polite"><AnimatePresence>{toast && <motion.div className="toast" initial={enabled ? { opacity: 0, y: 10 } : false} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: enabled ? .2 : 0 }}>Calendar file downloaded</motion.div>}</AnimatePresence></div>
-      <ScdBot enabled={enabled} />
-    </div>
+
+        <div className="footer-bottom">
+          <div className="footer-legal">
+            <span>© 2026 AWS Student Community Day Ahmedabad. All rights reserved.</span>
+            <em>Organized by AWS Student Builder Group · Silver Oak University</em>
+          </div>
+          <a href="#top" className="back-top">Back to top <ArrowUp size={17} /></a>
+        </div>
+      </div>
+    </footer>
+    <div className="toast-holder" role="status" aria-live="polite"><AnimatePresence>{toast && <motion.div className="toast" initial={enabled ? { opacity: 0, y: 10 } : false} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: enabled ? .2 : 0 }}>Calendar file downloaded</motion.div>}</AnimatePresence></div>
+    <ScdBot enabled={enabled} />
+  </div>;
+}
+
+function App() {
+  const enabled = !useReducedMotion();
+  const [adminView, setAdminView] = useState(isAdminPath);
+  useEffect(() => {
+    document.documentElement.dataset.motion = enabled ? 'on' : 'off';
+  }, [enabled]);
+  useEffect(() => {
+    const syncRoute = () => setAdminView(isAdminPath());
+    window.addEventListener('popstate', syncRoute);
+    return () => window.removeEventListener('popstate', syncRoute);
+  }, []);
+  return <MotionConfig reducedMotion={enabled ? 'never' : 'always'}>
+    {adminView ? (
+      <Suspense fallback={<div className="admin-loading">Loading admin console...</div>}>
+        <AdminPanel enabled={enabled} />
+      </Suspense>
+    ) : (
+      <PublicSite enabled={enabled} />
+    )}
   </MotionConfig>;
 }
 
