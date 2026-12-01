@@ -1,13 +1,14 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { AnimatePresence, motion, useReducedMotion, MotionConfig, useScroll, useSpring, useTransform } from 'motion/react';
-import { ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, CalendarDays, ChevronDown, Cloud, Code2, Cpu, Mail, MapPin, Maximize, Menu, Mic, Minimize, Phone, Radio, Shield, Sparkles, Users, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, CalendarDays, ChevronDown, Cloud, Code2, Cpu, Download, ImagePlus, Mail, MapPin, Maximize, Menu, Mic, Minimize, Phone, Radio, Shield, Sparkles, Upload, Users, X } from 'lucide-react';
 import { photos, sessions, tracks } from './event-data';
 import { CloudBackdrop, resetTrackTilt, ScrollKite, tiltTrack, TrackAnimation, TrackNetwork } from './event-motion';
 import { ScdBot } from './ScdBot';
 import './styles.css';
 
 const navigation = [['the-day','The day'],['tracks','Tracks'],['lineup','Schedule'],['community','Community'],['glimpses','Glimpses'],['venue','Venue']];
+const headerNavigation = [...navigation,['create-badge','Badge']];
 const asset = name => '/assets/' + name;
 const mapUrl = 'https://www.google.com/maps/search/?api=1&query=Silver+Oak+University+Ahmedabad+Gujarat';
 const registrationUrl = 'https://konfhub.com/aws-student-community-day-ahmedabad-2026';
@@ -44,7 +45,7 @@ function Header({ enabled }) {
     let frame = 0;
     const update = () => {
       frame = 0;
-      const id = [...navigation].reverse().find(([id]) => document.getElementById(id)?.getBoundingClientRect().top <= 150)?.[0];
+      const id = [...headerNavigation].reverse().find(([id]) => document.getElementById(id)?.getBoundingClientRect().top <= 150)?.[0];
       setActive(id || '');
     };
     const request = () => { if (!frame) frame = requestAnimationFrame(update); };
@@ -68,7 +69,7 @@ function Header({ enabled }) {
         <img className="builder-logo" src={asset('aws-builder-logo-2026.png')} alt="AWS Student Builder Group at Silver Oak University" />
       </a>
       <nav className="desktop-navigation" aria-label="Main navigation">
-        {navigation.map(([id,label]) => <a key={id} href={'/#'+id} aria-current={active === id ? 'location' : undefined}>{label}</a>)}
+        {headerNavigation.map(([id,label]) => <a key={id} href={'/#'+id} aria-current={active === id ? 'location' : undefined}>{label}</a>)}
       </nav>
       <a className="cta small desktop-save" href={registrationUrl} target="_blank" rel="noreferrer">Get Ticket <ArrowUpRight size={16}/></a>
       <button type="button" ref={button} className="menu-button scene-button" aria-label={menu ? 'Close navigation' : 'Open navigation'} aria-expanded={menu} aria-controls="mobile-navigation" onClick={() => setMenu(!menu)}>{menu ? <X /> : <Menu />}</button>
@@ -76,7 +77,7 @@ function Header({ enabled }) {
     <AnimatePresence initial={false}>
       {menu && <motion.nav id="mobile-navigation" className="mobile-navigation" aria-label="Mobile navigation"
         initial={enabled ? {opacity:0,y:-12} : false} animate={{opacity:1,y:0}} exit={{opacity:0,y:-8}} transition={{duration:enabled?.2:0}}>
-        {navigation.map(([id,label]) => <a key={id} href={'/#'+id} onClick={() => setMenu(false)} aria-current={active === id ? 'location' : undefined}>{label}<ArrowRight size={17}/></a>)}
+        {headerNavigation.map(([id,label]) => <a key={id} href={'/#'+id} onClick={() => setMenu(false)} aria-current={active === id ? 'location' : undefined}>{label}<ArrowRight size={17}/></a>)}
         <a className="cta registration-link" href={registrationUrl} target="_blank" rel="noreferrer" onClick={() => setMenu(false)}>Get Ticket <ArrowUpRight size={17}/></a>
       </motion.nav>}
     </AnimatePresence>
@@ -463,6 +464,153 @@ function Community({enabled}) {
   </section>;
 }
 
+function BadgeCreator({enabled}) {
+  const [photoUrl,setPhotoUrl]=useState('');
+  const [name,setName]=useState('');
+  const [error,setError]=useState('');
+  const [downloaded,setDownloaded]=useState(false);
+  const photoUrlRef=useRef('');
+  useEffect(()=>()=>{if(photoUrlRef.current) URL.revokeObjectURL(photoUrlRef.current);},[]);
+
+  function choosePhoto(event) {
+    const file=event.target.files?.[0];
+    if(!file) return;
+    setError('');
+    setDownloaded(false);
+    if(!file.type.startsWith('image/')) {
+      setError('Please choose an image file for your badge.');
+      event.target.value='';
+      return;
+    }
+    if(photoUrlRef.current) URL.revokeObjectURL(photoUrlRef.current);
+    const url=URL.createObjectURL(file);
+    photoUrlRef.current=url;
+    setPhotoUrl(url);
+    event.target.value='';
+  }
+
+  async function downloadBadge() {
+    if(!photoUrl||!name.trim()) {
+      setError('Upload a photo and add your name before downloading.');
+      return;
+    }
+    setError('');
+    const image=new Image();
+    image.src=photoUrl;
+    try {
+      await image.decode();
+      const canvas=document.createElement('canvas');
+      canvas.width=1200;
+      canvas.height=1500;
+      const context=canvas.getContext('2d');
+      if(!context) throw new Error('Canvas is unavailable.');
+      context.fillStyle='#fff1cf';
+      context.fillRect(0,0,canvas.width,canvas.height);
+      context.fillStyle='#0b2c43';
+      context.fillRect(44,44,1112,1412);
+      context.fillStyle='#f7941d';
+      context.fillRect(44,44,1112,20);
+      context.textAlign='center';
+      context.fillStyle='#f7941d';
+      context.font='800 44px Manrope, sans-serif';
+      context.fillText('AWS STUDENT COMMUNITY DAY',600,180);
+      context.fillStyle='#fff8e7';
+      context.font='700 36px Manrope, sans-serif';
+      context.fillText('AHMEDABAD · 2026',600,238);
+      context.save();
+      context.beginPath();
+      context.arc(600,620,255,0,Math.PI*2);
+      context.clip();
+      const scale=Math.max(510/image.width,510/image.height);
+      const width=image.width*scale;
+      const height=image.height*scale;
+      context.drawImage(image,600-width/2,620-height/2,width,height);
+      context.restore();
+      context.beginPath();
+      context.arc(600,620,258,0,Math.PI*2);
+      context.lineWidth=12;
+      context.strokeStyle='#f7941d';
+      context.stroke();
+      context.fillStyle='#c5d5dd';
+      context.font='700 24px Manrope, sans-serif';
+      context.fillText('THIS BADGE BELONGS TO',600,1000);
+      let nameSize=88;
+      context.font=`800 ${nameSize}px Manrope, sans-serif`;
+      while(context.measureText(name.trim()).width>1020&&nameSize>40) {
+        nameSize-=2;
+        context.font=`800 ${nameSize}px Manrope, sans-serif`;
+      }
+      context.fillStyle='#fff8e7';
+      context.fillText(name.trim(),600,1110);
+      context.fillStyle='#f7941d';
+      context.fillRect(165,1190,870,3);
+      context.fillStyle='#fff8e7';
+      context.font='700 30px Manrope, sans-serif';
+      context.fillText('12 DECEMBER 2026  ·  AHMEDABAD',600,1270);
+      const blob=await new Promise((resolve,reject)=>canvas.toBlob(result=>result?resolve(result):reject(new Error('Badge image export failed.')),'image/png'));
+      const downloadUrl=URL.createObjectURL(blob);
+      const link=document.createElement('a');
+      link.href=downloadUrl;
+      link.download='aws-student-community-day-badge.png';
+      link.click();
+      setTimeout(()=>URL.revokeObjectURL(downloadUrl),1000);
+      setDownloaded(true);
+    } catch {
+      setError('Your badge could not be created. Please try a different photo.');
+    }
+  }
+
+  return <section id="create-badge" className="badge-section">
+    <div className="site-wrap content-section">
+      <SectionHeading eyebrow="MAKE IT YOURS" title="Create your" accent="badge." description="Make a badge for AWS Student Community Day Ahmedabad 2026 in three simple steps." enabled={enabled}/>
+      <div className="badge-creator-layout">
+        <div className="badge-steps">
+          <div className="badge-step">
+            <span className="badge-step-number">01</span>
+            <div className="badge-step-content">
+              <h3>Upload your photo</h3>
+              <p>Choose a photo to personalize your badge.</p>
+              <label className="badge-upload cta secondary">
+                <Upload size={17}/>{photoUrl?'Change photo':'Upload photo'}
+                <input type="file" accept="image/*" onChange={choosePhoto} aria-label="Upload your photo"/>
+              </label>
+            </div>
+          </div>
+          <div className="badge-step">
+            <span className="badge-step-number">02</span>
+            <div className="badge-step-content">
+              <label htmlFor="badge-name">Add your name</label>
+              <p>It will appear on your event badge.</p>
+              <input id="badge-name" className="badge-name-input" type="text" value={name} onChange={event=>{setName(event.target.value);setError('');setDownloaded(false);}} placeholder="Your name" maxLength={40} autoComplete="name"/>
+            </div>
+          </div>
+          <div className="badge-step">
+            <span className="badge-step-number">03</span>
+            <div className="badge-step-content">
+              <h3>Download your badge</h3>
+              <p>Save your personalized badge as a PNG.</p>
+              <button type="button" className="cta" onClick={downloadBadge} disabled={!photoUrl||!name.trim()}><Download size={17}/>Download badge</button>
+              {error&&<p className="badge-message badge-error" role="alert">{error}</p>}
+              {downloaded&&<p className="badge-message" role="status">Your badge is ready to use!</p>}
+            </div>
+          </div>
+        </div>
+        <Reveal enabled={enabled} className="badge-preview-wrap">
+          <div className="badge-preview" aria-label="Live badge preview">
+            <div className="badge-preview-header"><strong>AWS</strong><span>STUDENT COMMUNITY DAY</span></div>
+            <p className="badge-preview-location">AHMEDABAD · 2026</p>
+            <div className="badge-preview-photo">{photoUrl?<img src={photoUrl} alt="Badge photo preview"/>:<ImagePlus size={38} aria-hidden="true"/>}</div>
+            <p className="badge-preview-label">THIS BADGE BELONGS TO</p>
+            <p className="badge-preview-name">{name.trim()||'Your name here'}</p>
+            <div className="badge-preview-footer">12 DECEMBER 2026 <span>·</span> AHMEDABAD</div>
+          </div>
+          <p className="badge-preview-caption">Your badge preview</p>
+        </Reveal>
+      </div>
+    </div>
+  </section>;
+}
+
 function Gallery({enabled}) {
   const [filter,setFilter]=useState('all');
   const [showAll,setShowAll]=useState(false);
@@ -602,6 +750,7 @@ function App() {
         <Tracks enabled={enabled}/>
         <Schedule enabled={enabled}/>
         <Community enabled={enabled}/>
+        <BadgeCreator enabled={enabled}/>
         <Gallery enabled={enabled}/>
         <Venue enabled={enabled} saveDate={saveDate}/>
       </main>
