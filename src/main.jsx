@@ -7,8 +7,8 @@ import { CloudBackdrop, resetTrackTilt, ScrollKite, tiltTrack, TrackAnimation, T
 import { ScdBot } from './ScdBot';
 import './styles.css';
 
-const navigation = [['the-day','The day'],['tracks','Tracks'],['lineup','Schedule'],['community','Community'],['glimpses','Glimpses'],['venue','Venue']];
-const headerNavigation = [...navigation,['create-badge','Badge']];
+const navigation = [['the-day','The day'],['tracks','Tracks'],['lineup','Schedule'],['sponsors','Sponsors'],['community','Community Partners'],['volunteers','Volunteers'],['glimpses','Glimpses'],['create-badge','Get Badge'],['venue','Venue']];
+const headerNavigation = navigation;
 const asset = name => '/assets/' + name;
 const mapUrl = 'https://www.google.com/maps/search/?api=1&query=Silver+Oak+University+Ahmedabad+Gujarat';
 const registrationUrl = 'https://konfhub.com/aws-student-community-day-ahmedabad-2026';
@@ -366,6 +366,7 @@ function TimelineRow({ title, items, enabled }) {
   const label = title.toLowerCase();
   const [limits,setLimits] = useState({prev:false,next:false});
   const [paused,setPaused] = useState(false);
+  const [inView,setInView] = useState(false);
   useEffect(() => {
     const node=rail.current;
     const update=()=>setLimits({prev:node.scrollLeft>3,next:node.scrollLeft+node.clientWidth<node.scrollWidth-3});
@@ -377,6 +378,8 @@ function TimelineRow({ title, items, enabled }) {
   },[]);
   useEffect(() => {
     const container=group.current;
+    const visibility=new IntersectionObserver(([entry])=>setInView(entry.isIntersecting),{rootMargin:'100px 0px'});
+    visibility.observe(container);
     let resumeTimer;
     const pauseForInteraction=()=>{
       setPaused(true);
@@ -390,6 +393,7 @@ function TimelineRow({ title, items, enabled }) {
     container.addEventListener('keydown',pauseForInteraction);
     return ()=>{
       window.clearTimeout(resumeTimer);
+      visibility.disconnect();
       container.removeEventListener('pointerdown',pauseForInteraction);
       container.removeEventListener('touchstart',pauseForInteraction);
       container.removeEventListener('wheel',pauseForInteraction);
@@ -401,7 +405,7 @@ function TimelineRow({ title, items, enabled }) {
     const width=node.querySelector('.timeline-card').getBoundingClientRect().width+16;
     node.scrollBy({left:direction*width,behavior:enabled?'smooth':'instant'});
   }
-  return <section ref={group} className={'timeline-group'+(paused?' is-paused':'')} aria-labelledby={label+'-title'}>
+  return <section ref={group} className={'timeline-group'+(paused?' is-paused':'')+(inView?' is-visible':'')} aria-labelledby={label+'-title'}>
     <div className="agenda-progress" aria-hidden="true"><motion.span style={{ scaleX: enabled ? scrollYProgress : 1 }}/></div>
     <div className="timeline-heading flex items-center justify-between gap-3">
       <h3 id={label+'-title'}>{title}</h3>
@@ -441,30 +445,64 @@ function Schedule({enabled}) {
 }
 
 function Community({enabled}) {
-  const groups = [
-    [Users, 'Community partners'],
-    [Sparkles, 'Volunteers'],
-    [Cloud, 'Sponsors'],
-  ];
   return <section id="community" className="community-section">
     <div className="site-wrap content-section">
-      <SectionHeading eyebrow="OUR COMMUNITY" title="Made possible" accent="together." description="Meet the people and organizations helping make this community day happen." enabled={enabled}/>
+      <SectionHeading eyebrow="COMMUNITY PARTNERS" title="Meet our" accent="community partners." description="Meet the people and organizations helping make this community day happen." enabled={enabled}/>
       <div className="community-grid">
-        {groups.map(([Icon,title],i)=><Reveal key={title} enabled={enabled} delay={i*.07}>
+        <Reveal enabled={enabled}>
           <article className="community-card">
-            <span className="community-icon"><Icon size={23} aria-hidden="true"/></span>
+            <span className="community-icon"><Users size={23} aria-hidden="true"/></span>
             <div className="community-card-copy">
-              <h3>{title}</h3>
+              <h3>Community partners</h3>
               <span className="community-status"><span aria-hidden="true"/> Revealing soon</span>
             </div>
           </article>
-        </Reveal>)}
+        </Reveal>
+      </div>
+    </div>
+  </section>;
+}
+
+function Sponsors({enabled}) {
+  return <section id="sponsors" className="community-section sponsor-section">
+    <div className="site-wrap content-section">
+      <SectionHeading eyebrow="OUR SPONSORS" title="Powered by" accent="our sponsors." description="Meet the organizations supporting AWS Student Community Day Ahmedabad 2026." enabled={enabled}/>
+      <div className="community-grid">
+        <Reveal enabled={enabled}>
+          <article className="community-card">
+            <span className="community-icon"><Cloud size={23} aria-hidden="true"/></span>
+            <div className="community-card-copy">
+              <h3>Sponsors</h3>
+              <span className="community-status"><span aria-hidden="true"/> Revealing soon</span>
+            </div>
+          </article>
+        </Reveal>
+      </div>
+    </div>
+  </section>;
+}
+
+function Volunteers({enabled}) {
+  return <section id="volunteers" className="community-section volunteer-section">
+    <div className="site-wrap content-section">
+      <SectionHeading eyebrow="JOIN THE TEAM" title="Meet our" accent="volunteers." description="The people bringing AWS Student Community Day Ahmedabad 2026 to life." enabled={enabled}/>
+      <div className="community-grid">
+        <Reveal enabled={enabled}>
+          <article className="community-card">
+            <span className="community-icon"><Sparkles size={23} aria-hidden="true"/></span>
+            <div className="community-card-copy">
+              <h3>Volunteers</h3>
+              <span className="community-status"><span aria-hidden="true"/> Revealing soon</span>
+            </div>
+          </article>
+        </Reveal>
       </div>
     </div>
   </section>;
 }
 
 function BadgeCreator({enabled}) {
+  const [badgeType,setBadgeType]=useState('attendee');
   const [photoUrl,setPhotoUrl]=useState('');
   const [name,setName]=useState('');
   const [error,setError]=useState('');
@@ -504,11 +542,12 @@ function BadgeCreator({enabled}) {
       canvas.height=1500;
       const context=canvas.getContext('2d');
       if(!context) throw new Error('Canvas is unavailable.');
+      const accent=badgeType==='volunteer'?'#91b8c8':'#f7941d';
       context.fillStyle='#fff1cf';
       context.fillRect(0,0,canvas.width,canvas.height);
       context.fillStyle='#0b2c43';
       context.fillRect(44,44,1112,1412);
-      context.fillStyle='#f7941d';
+      context.fillStyle=accent;
       context.fillRect(44,44,1112,20);
       context.textAlign='center';
       context.fillStyle='#f7941d';
@@ -517,19 +556,26 @@ function BadgeCreator({enabled}) {
       context.fillStyle='#fff8e7';
       context.font='700 36px Manrope, sans-serif';
       context.fillText('AHMEDABAD · 2026',600,238);
+      context.fillStyle=accent;
+      context.beginPath();
+      context.roundRect(330,285,540,76,38);
+      context.fill();
+      context.fillStyle='#0b2c43';
+      context.font='800 32px Manrope, sans-serif';
+      context.fillText(badgeType.toUpperCase(),600,334);
       context.save();
       context.beginPath();
-      context.arc(600,620,255,0,Math.PI*2);
+      context.arc(600,650,255,0,Math.PI*2);
       context.clip();
       const scale=Math.max(510/image.width,510/image.height);
       const width=image.width*scale;
       const height=image.height*scale;
-      context.drawImage(image,600-width/2,620-height/2,width,height);
+      context.drawImage(image,600-width/2,650-height/2,width,height);
       context.restore();
       context.beginPath();
-      context.arc(600,620,258,0,Math.PI*2);
+      context.arc(600,650,258,0,Math.PI*2);
       context.lineWidth=12;
-      context.strokeStyle='#f7941d';
+      context.strokeStyle=accent;
       context.stroke();
       context.fillStyle='#c5d5dd';
       context.font='700 24px Manrope, sans-serif';
@@ -542,7 +588,7 @@ function BadgeCreator({enabled}) {
       }
       context.fillStyle='#fff8e7';
       context.fillText(name.trim(),600,1110);
-      context.fillStyle='#f7941d';
+      context.fillStyle=accent;
       context.fillRect(165,1190,870,3);
       context.fillStyle='#fff8e7';
       context.font='700 30px Manrope, sans-serif';
@@ -551,7 +597,7 @@ function BadgeCreator({enabled}) {
       const downloadUrl=URL.createObjectURL(blob);
       const link=document.createElement('a');
       link.href=downloadUrl;
-      link.download='aws-student-community-day-badge.png';
+      link.download=`aws-student-community-day-${badgeType}-badge.png`;
       link.click();
       setTimeout(()=>URL.revokeObjectURL(downloadUrl),1000);
       setDownloaded(true);
@@ -565,6 +611,15 @@ function BadgeCreator({enabled}) {
       <SectionHeading eyebrow="MAKE IT YOURS" title="Create your" accent="badge." description="Make a badge for AWS Student Community Day Ahmedabad 2026 in three simple steps." enabled={enabled}/>
       <div className="badge-creator-layout">
         <div className="badge-steps">
+          <fieldset className="badge-type-picker">
+            <legend>Choose your badge</legend>
+            <div className="badge-type-options" role="radiogroup" aria-label="Badge type">
+              {['attendee','volunteer'].map(type=><label key={type} className={'badge-type-option'+(badgeType===type?' is-selected':'')}>
+                <input type="radio" name="badge-type" value={type} checked={badgeType===type} onChange={()=>{setBadgeType(type);setDownloaded(false);}}/>
+                <span>{type==='attendee'?'Attendee':'Volunteer'}</span>
+              </label>)}
+            </div>
+          </fieldset>
           <div className="badge-step">
             <span className="badge-step-number">01</span>
             <div className="badge-step-content">
@@ -596,9 +651,10 @@ function BadgeCreator({enabled}) {
           </div>
         </div>
         <Reveal enabled={enabled} className="badge-preview-wrap">
-          <div className="badge-preview" aria-label="Live badge preview">
+          <div className={'badge-preview badge-preview-'+badgeType} aria-label={'Live '+badgeType+' badge preview'}>
             <div className="badge-preview-header"><strong>AWS</strong><span>STUDENT COMMUNITY DAY</span></div>
             <p className="badge-preview-location">AHMEDABAD · 2026</p>
+            <span className="badge-preview-type">{badgeType}</span>
             <div className="badge-preview-photo">{photoUrl?<img src={photoUrl} alt="Badge photo preview"/>:<ImagePlus size={38} aria-hidden="true"/>}</div>
             <p className="badge-preview-label">THIS BADGE BELONGS TO</p>
             <p className="badge-preview-name">{name.trim()||'Your name here'}</p>
@@ -713,6 +769,21 @@ function Venue({enabled,saveDate}) {
       <SectionHeading eyebrow="EVENT FAQ" title="Good to" accent="know." enabled={enabled}/>
       <div className="faq-list">{questions.map(([question,answer])=><details key={question}><summary>{question}<ChevronDown size={19}/></summary><p>{answer}</p></details>)}</div>
     </section>
+    <section id="qa" className="qa-section">
+      <div className="site-wrap content-section">
+        <SectionHeading eyebrow="QUESTIONS & ANSWERS" title="Still curious?" accent="We've got you." description="More answers about the event will be shared here soon." enabled={enabled}/>
+        <Reveal enabled={enabled}>
+          <article className="qa-card">
+            <span className="qa-mark" aria-hidden="true">Q&amp;A</span>
+            <div className="qa-card-copy">
+              <h3>More questions, more answers</h3>
+              <p>We’re putting together helpful answers for attendees. Check back soon!</p>
+            </div>
+            <span className="community-status"><span aria-hidden="true"/> Revealing soon</span>
+          </article>
+        </Reveal>
+      </div>
+    </section>
   </>;
 }
 
@@ -749,7 +820,9 @@ function App() {
         <Experience enabled={enabled}/>
         <Tracks enabled={enabled}/>
         <Schedule enabled={enabled}/>
+        <Sponsors enabled={enabled}/>
         <Community enabled={enabled}/>
+        <Volunteers enabled={enabled}/>
         <BadgeCreator enabled={enabled}/>
         <Gallery enabled={enabled}/>
         <Venue enabled={enabled} saveDate={saveDate}/>
