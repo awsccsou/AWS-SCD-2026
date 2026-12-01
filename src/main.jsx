@@ -7,7 +7,7 @@ import { CloudBackdrop, resetTrackTilt, ScrollKite, tiltTrack, TrackAnimation, T
 import { ScdBot } from './ScdBot';
 import './styles.css';
 
-const navigation = [['the-day','The day'],['tracks','Tracks'],['lineup','Schedule'],['glimpses','Glimpses'],['venue','Venue']];
+const navigation = [['the-day','The day'],['tracks','Tracks'],['lineup','Schedule'],['community','Community'],['glimpses','Glimpses'],['venue','Venue']];
 const asset = name => '/assets/' + name;
 const mapUrl = 'https://www.google.com/maps/search/?api=1&query=Silver+Oak+University+Ahmedabad+Gujarat';
 const registrationUrl = 'https://konfhub.com/aws-student-community-day-ahmedabad-2026';
@@ -364,6 +364,7 @@ function TimelineRow({ title, items, enabled }) {
   const { scrollYProgress } = useScroll({ target: group, offset: ["start .9", "end .45"] });
   const label = title.toLowerCase();
   const [limits,setLimits] = useState({prev:false,next:false});
+  const [paused,setPaused] = useState(false);
   useEffect(() => {
     const node=rail.current;
     const update=()=>setLimits({prev:node.scrollLeft>3,next:node.scrollLeft+node.clientWidth<node.scrollWidth-3});
@@ -373,12 +374,33 @@ function TimelineRow({ title, items, enabled }) {
     update();
     return ()=>{resize.disconnect();node.removeEventListener('scroll',update);};
   },[]);
+  useEffect(() => {
+    const container=group.current;
+    let resumeTimer;
+    const pauseForInteraction=()=>{
+      setPaused(true);
+      window.clearTimeout(resumeTimer);
+      resumeTimer=window.setTimeout(()=>setPaused(false),7000);
+    };
+
+    container.addEventListener('pointerdown',pauseForInteraction,{passive:true});
+    container.addEventListener('touchstart',pauseForInteraction,{passive:true});
+    container.addEventListener('wheel',pauseForInteraction,{passive:true});
+    container.addEventListener('keydown',pauseForInteraction);
+    return ()=>{
+      window.clearTimeout(resumeTimer);
+      container.removeEventListener('pointerdown',pauseForInteraction);
+      container.removeEventListener('touchstart',pauseForInteraction);
+      container.removeEventListener('wheel',pauseForInteraction);
+      container.removeEventListener('keydown',pauseForInteraction);
+    };
+  },[]);
   function shift(direction) {
     const node=rail.current;
-    const width=node.firstElementChild.getBoundingClientRect().width+16;
+    const width=node.querySelector('.timeline-card').getBoundingClientRect().width+16;
     node.scrollBy({left:direction*width,behavior:enabled?'smooth':'instant'});
   }
-  return <section ref={group} className="timeline-group" aria-labelledby={label+'-title'}>
+  return <section ref={group} className={'timeline-group'+(paused?' is-paused':'')} aria-labelledby={label+'-title'}>
     <div className="agenda-progress" aria-hidden="true"><motion.span style={{ scaleX: enabled ? scrollYProgress : 1 }}/></div>
     <div className="timeline-heading flex items-center justify-between gap-3">
       <h3 id={label+'-title'}>{title}</h3>
@@ -387,15 +409,19 @@ function TimelineRow({ title, items, enabled }) {
         <button type="button" className="scene-button" disabled={!limits.next} aria-label={'Next '+label+' activities'} onClick={()=>shift(1)}><ArrowRight size={16}/></button>
       </div>}
     </div>
-    <ol ref={rail} className="timeline-rail" tabIndex={0} aria-label={title+' schedule'} onKeyDown={event=>{
+    <div ref={rail} className="timeline-rail" tabIndex={0} aria-label={title+' schedule'} onKeyDown={event=>{
       if (event.key==='ArrowRight'||event.key==='ArrowLeft') {event.preventDefault();shift(event.key==='ArrowRight'?1:-1);}
     }}>
-      {items.map((item,i)=><motion.li className={'timeline-card tone-'+i} key={item.title} initial={enabled?{opacity:0,y:22}:false}
-        whileInView={{opacity:1,y:0}} viewport={{once:true,amount:.2}} transition={{duration:enabled?.55:0,delay:enabled?i*.06:0,ease}}>
-        <div className="timeline-time">{item.start} <span>–</span> {item.end}</div>
-        <div className="timeline-copy"><h4>{item.title}</h4><p>{item.description}</p></div><motion.span className="timeline-dot" aria-hidden="true" initial={enabled ? { scale: .55, opacity: .4 } : false} whileInView={{ scale: 1, opacity: 1 }} viewport={{ once: true, amount: .8 }} transition={{ duration: enabled ? .38 : 0 }}/>
-      </motion.li>)}
-    </ol>
+      <div className="timeline-track">
+        {[false,true].map(duplicate=><ol className={'timeline-sequence'+(duplicate?' timeline-sequence-duplicate':'')} key={duplicate?'duplicate':'original'} aria-hidden={duplicate||undefined}>
+          {items.map((item,i)=><motion.li className={'timeline-card tone-'+i} key={item.title} initial={enabled?{opacity:0,y:22}:false}
+            whileInView={{opacity:1,y:0}} viewport={{once:true,amount:.2}} transition={{duration:enabled?.55:0,delay:enabled?i*.06:0,ease}}>
+            <div className="timeline-time">{item.start} <span>–</span> {item.end}</div>
+            <div className="timeline-copy"><h4>{item.title}</h4><p>{item.description}</p></div><motion.span className="timeline-dot" aria-hidden="true" initial={enabled ? { scale: .55, opacity: .4 } : false} whileInView={{ scale: 1, opacity: 1 }} viewport={{ once: true, amount: .8 }} transition={{ duration: enabled ? .38 : 0 }}/>
+          </motion.li>)}
+        </ol>)}
+      </div>
+    </div>
   </section>;
 }
 
@@ -409,6 +435,30 @@ function Schedule({enabled}) {
       <Reveal enabled={enabled} className="speakers flex items-center gap-4">
         <span className="speaker-icon"><Mic size={25}/></span><div><h3>Speakers revealing soon</h3><p>Check back for the full lineup.</p></div>
       </Reveal>
+    </div>
+  </section>;
+}
+
+function Community({enabled}) {
+  const groups = [
+    [Users, 'Community partners'],
+    [Sparkles, 'Volunteers'],
+    [Cloud, 'Sponsors'],
+  ];
+  return <section id="community" className="community-section">
+    <div className="site-wrap content-section">
+      <SectionHeading eyebrow="OUR COMMUNITY" title="Made possible" accent="together." description="Meet the people and organizations helping make this community day happen." enabled={enabled}/>
+      <div className="community-grid">
+        {groups.map(([Icon,title],i)=><Reveal key={title} enabled={enabled} delay={i*.07}>
+          <article className="community-card">
+            <span className="community-icon"><Icon size={23} aria-hidden="true"/></span>
+            <div className="community-card-copy">
+              <h3>{title}</h3>
+              <span className="community-status"><span aria-hidden="true"/> Revealing soon</span>
+            </div>
+          </article>
+        </Reveal>)}
+      </div>
     </div>
   </section>;
 }
@@ -468,7 +518,6 @@ function Gallery({enabled}) {
         </button>
       </div>
     )}
-    <a className="report-link" href="https://events.vtools.ieee.org/event_media/download/82513" target="_blank" rel="noreferrer">2025 event photo source <ArrowUpRight size={15}/></a>
     <dialog className="lightbox" ref={dialog} aria-label="Event photo viewer" onClose={()=>setIndex(null)} onClick={event=>{if(event.target===dialog.current)setIndex(null);}} onKeyDown={event=>{
       if(event.key==='ArrowLeft'||event.key==='ArrowRight'){event.preventDefault();step(event.key==='ArrowLeft'?-1:1);}
     }}>
@@ -552,6 +601,7 @@ function App() {
         <Experience enabled={enabled}/>
         <Tracks enabled={enabled}/>
         <Schedule enabled={enabled}/>
+        <Community enabled={enabled}/>
         <Gallery enabled={enabled}/>
         <Venue enabled={enabled} saveDate={saveDate}/>
       </main>

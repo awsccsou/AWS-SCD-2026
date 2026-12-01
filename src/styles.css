@@ -1231,17 +1231,27 @@ button:disabled {
 }
 
 .timeline-rail {
-  list-style: none;
   padding: 22px 8px 32px;
   margin-top: -22px;
+  position: relative;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: #f7941d65 transparent;
+}
+
+.timeline-track {
+  display: flex;
+  width: 100%;
+}
+
+.timeline-sequence {
+  list-style: none;
   display: grid;
+  flex: 1 0 100%;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
   gap: 16px;
-  position: relative;
-  overflow-x: auto;
-  scrollbar-width: thin;
-  scrollbar-color: #f7941d65 transparent;
 }
 
 .timeline-card {
@@ -1257,6 +1267,10 @@ button:disabled {
   min-height: 155px;
   cursor: pointer;
   transition: transform .32s var(--ease), box-shadow .32s var(--ease), filter .32s var(--ease);
+}
+
+.timeline-sequence-duplicate {
+  display: none;
 }
 
 [data-motion="on"] .timeline-card:hover {
@@ -1399,6 +1413,72 @@ button:disabled {
 
 .speaker-icon {
   flex: 0 0 47px;
+}
+
+.community-section {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, #fff8e9 0%, #fff1cf 55%, #f5e4bd 100%);
+}
+
+.community-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.community-grid > div {
+  height: 100%;
+}
+
+.community-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: 100%;
+  min-height: 120px;
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fffaf0;
+  box-shadow: 0 8px 24px #0b2c430a;
+}
+
+.community-icon {
+  display: grid;
+  flex: 0 0 48px;
+  width: 48px;
+  height: 48px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--orange);
+  color: var(--ink);
+}
+
+.community-card-copy h3 {
+  margin-bottom: 7px;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -.03em;
+}
+
+.community-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 9px;
+  border: 1px solid #d77f2852;
+  border-radius: 999px;
+  color: #79501d;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.community-status > span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--orange);
 }
 
 .speaker-spark {
@@ -2019,14 +2099,51 @@ button:disabled {
     display: none;
   }
 
+  .community-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .timeline-rail {
-    grid-auto-columns: max(182px, 25%);
-    scroll-snap-type: x mandatory;
+    scroll-snap-type: none;
+  }
+
+  .timeline-track {
+    width: max-content;
+  }
+
+  .timeline-sequence {
+    width: max-content;
+    flex: none;
+    grid-auto-columns: max(182px, 25vw);
   }
 
   .timeline-card {
     scroll-snap-align: start;
   }
+}
+
+@media (max-width: 700px) {
+  .timeline-sequence {
+    grid-auto-columns: min(78vw, 265px);
+    padding-right: 16px;
+  }
+
+  .timeline-sequence-duplicate {
+    display: grid;
+  }
+
+  .timeline-track {
+    animation: timeline-card-loop 48s linear infinite;
+  }
+
+  .timeline-group.is-paused .timeline-track {
+    animation-play-state: paused;
+  }
+}
+
+@keyframes timeline-card-loop {
+  from { transform: translateX(-50%); }
+  to { transform: translateX(0); }
 }
 
 @media (max-width: 650px) {
@@ -2154,6 +2271,10 @@ button:disabled {
     max-width: none;
   }
 
+  .community-grid {
+    grid-template-columns: 1fr;
+  }
+
   .experience-card {
     padding: 21px;
   }
@@ -2197,10 +2318,6 @@ button:disabled {
   .track-panel {
     min-height: 305px;
     padding: 23px;
-  }
-
-  .timeline-rail {
-    grid-auto-columns: min(78%, 265px);
   }
 
   .timeline-time {
@@ -2673,14 +2790,13 @@ button:disabled {
 
 .scd-bot-root {
   position: fixed;
-  top: 0;
-  left: 0;
+  right: 16px;
+  bottom: 14px;
   z-index: 70;
   width: 78px;
   height: 78px;
   user-select: none;
   pointer-events: none;
-  will-change: transform;
 }
 
 .scd-bot-avatar {
@@ -2691,8 +2807,7 @@ button:disabled {
   border: 0;
   background: transparent;
   pointer-events: auto;
-  touch-action: none;
-  cursor: grab;
+  cursor: pointer;
   display: grid;
   place-items: center;
   transition: transform .2s var(--ease);
@@ -2702,21 +2817,12 @@ button:disabled {
   transform: scale(1.06);
 }
 
-.scd-bot-root.is-dragging .scd-bot-avatar {
-  cursor: grabbing;
-  transform: scale(1.09);
-}
-
 .scd-bot-svg {
   width: 76px;
   height: 76px;
   filter: drop-shadow(0 6px 14px #0b2c4338);
   transform: scaleX(var(--bot-dir, 1));
   animation: scd-bot-walk .55s ease-in-out infinite alternate;
-}
-
-.scd-bot-root.is-dragging .scd-bot-svg {
-  animation: none;
 }
 
 .scd-bot-foot-left {
