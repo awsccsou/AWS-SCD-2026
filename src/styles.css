@@ -2422,9 +2422,15 @@ button:disabled {
     --header: 79px;
   }
 
-  .desktop-navigation,
-  .desktop-save {
+  .desktop-navigation {
     display: none;
+  }
+
+  .desktop-save {
+    min-height: 38px;
+    padding: 8px 12px;
+    font-size: 12px;
+    gap: 6px;
   }
 
   .menu-button {
@@ -2508,7 +2514,7 @@ button:disabled {
   }
 
   .timeline-rail {
-    scroll-snap-type: x mandatory;
+    scroll-snap-type: none;
     scroll-padding-inline: 8px;
     overscroll-behavior-x: contain;
   }
@@ -2532,8 +2538,8 @@ button:disabled {
 }
 
 @keyframes timeline-card-loop {
-  from { transform: translateX(-50%); }
-  to { transform: translateX(0); }
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
 }
 
 @media (max-width: 650px) {
@@ -2550,21 +2556,33 @@ button:disabled {
   }
 
   .menu-button {
-    width: 44px;
-    height: 44px;
+    width: 40px;
+    height: 40px;
+  }
+
+  .desktop-save {
+    min-height: 36px;
+    padding: 7px 10px;
+    font-size: 11px;
+    gap: 4px;
+  }
+
+  .desktop-save svg {
+    width: 14px;
+    height: 14px;
   }
 
   .university-logo {
-    width: 141px;
+    width: 108px;
   }
 
   .builder-logo {
-    width: 47px;
-    height: 51px;
+    width: 36px;
+    height: 40px;
   }
 
   .brand {
-    gap: 9px;
+    gap: 7px;
   }
 
   .hero-layout {
@@ -3206,13 +3224,14 @@ button:disabled {
 
 .scd-bot-root {
   position: fixed;
-  right: 16px;
-  bottom: 14px;
+  top: 0;
+  left: 0;
   z-index: 70;
   width: 78px;
   height: 78px;
   user-select: none;
   pointer-events: none;
+  will-change: transform;
 }
 
 .scd-bot-avatar {
@@ -3223,7 +3242,8 @@ button:disabled {
   border: 0;
   background: transparent;
   pointer-events: auto;
-  cursor: pointer;
+  touch-action: none;
+  cursor: grab;
   display: grid;
   place-items: center;
   transition: transform .2s var(--ease);
@@ -3231,6 +3251,15 @@ button:disabled {
 
 .scd-bot-avatar:hover {
   transform: scale(1.06);
+}
+
+.scd-bot-root.is-dragging .scd-bot-avatar {
+  cursor: grabbing;
+  transform: scale(1.09);
+}
+
+.scd-bot-root.is-dragging .scd-bot-svg {
+  animation: none;
 }
 
 .scd-bot-svg {
@@ -3443,7 +3472,9 @@ button:disabled {
 
 .scd-bot-bubble {
   position: absolute;
-  width: min(296px, calc(100vw - 32px));
+  left: var(--bubble-left, -202px);
+  width: var(--bubble-width, min(280px, calc(100vw - 24px)));
+  box-sizing: border-box;
   padding: 12px 14px 10px;
   background: #ffffff;
   color: var(--ink);
@@ -3458,19 +3489,6 @@ button:disabled {
 
 .scd-bot-bubble.is-below {
   top: calc(100% + 14px);
-}
-
-.scd-bot-bubble.is-center {
-  left: 50%;
-  transform: translateX(-50%);
-}
-
-.scd-bot-bubble.is-left {
-  left: 0;
-}
-
-.scd-bot-bubble.is-right {
-  right: 0;
 }
 
 .scd-bot-bubble-head {
@@ -3530,6 +3548,7 @@ button:disabled {
 
 .scd-bot-tail {
   position: absolute;
+  left: var(--tail-left, 50%);
   width: 12px;
   height: 12px;
   background: #ffffff;
@@ -3545,18 +3564,6 @@ button:disabled {
 .scd-bot-bubble.is-below .scd-bot-tail {
   top: -8px;
   transform: rotate(-135deg);
-}
-
-.scd-bot-bubble.is-center .scd-bot-tail {
-  left: calc(50% - 6px);
-}
-
-.scd-bot-bubble.is-left .scd-bot-tail {
-  left: 32px;
-}
-
-.scd-bot-bubble.is-right .scd-bot-tail {
-  right: 32px;
 }
 
 

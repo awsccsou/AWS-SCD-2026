@@ -75,8 +75,10 @@ function Header({ enabled }) {
       <nav className="desktop-navigation" aria-label="Main navigation">
         {headerNavigation.map(([id, label]) => <a key={id} href={'/#' + id} aria-current={active === id ? 'location' : undefined}>{label}</a>)}
       </nav>
-      <a className="cta small desktop-save" href={registrationUrl} target="_blank" rel="noreferrer">Get Ticket <ArrowUpRight size={16} /></a>
-      <button type="button" ref={button} className="menu-button scene-button" aria-label={menu ? 'Close navigation' : 'Open navigation'} aria-expanded={menu} aria-controls="mobile-navigation" onClick={() => setMenu(!menu)}>{menu ? <X /> : <Menu />}</button>
+      <div className="header-actions flex items-center gap-2">
+        <a className="cta small desktop-save" href={registrationUrl} target="_blank" rel="noreferrer">Get Ticket <ArrowUpRight size={16} /></a>
+        <button type="button" ref={button} className="menu-button scene-button" aria-label={menu ? 'Close navigation' : 'Open navigation'} aria-expanded={menu} aria-controls="mobile-navigation" onClick={() => setMenu(!menu)}>{menu ? <X /> : <Menu />}</button>
+      </div>
     </div>
     <AnimatePresence initial={false}>
       {menu && <motion.nav id="mobile-navigation" className="mobile-navigation" aria-label="Mobile navigation"
@@ -758,10 +760,9 @@ function BadgeCreator({ enabled }) {
             <span className="badge-step-number">03</span>
             <div className="badge-step-content">
               <h3>Download your badge</h3>
-              <p>Save your personalized badge as a PNG.</p>
-              <button type="button" className="cta" onClick={downloadBadge} disabled={!photoUrl || !name.trim()}><Download size={17} />Download badge</button>
+              <p>Badge generation is temporarily paused — new templates coming soon.</p>
+              <button type="button" className="cta" disabled aria-disabled="true"><Download size={17} />Coming soon</button>
               {error && <p className="badge-message badge-error" role="alert">{error}</p>}
-              {downloaded && <p className="badge-message" role="status">Your badge is ready to use!</p>}
             </div>
           </div>
         </div>
