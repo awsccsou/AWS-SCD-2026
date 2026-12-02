@@ -892,9 +892,11 @@ button:disabled {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: url('/assets/event-title-2026.png') center 38% / min(84vw, 900px) auto no-repeat;
-  opacity: .22;
+  background: url('/assets/event-title.png') center 32% / min(84vw, 1000px) auto no-repeat;
+  opacity: .4;
   filter: invert(1) brightness(1.15);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 72%, transparent 98%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 72%, transparent 98%);
 }
 
 .countdown:fullscreen .countdown-inner {
@@ -937,8 +939,15 @@ button:disabled {
 }
 
 .countdown:fullscreen .countdown-unit {
-  margin-top: 12px;
-  font-size: clamp(12px, 2vw, 22px);
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 .countdown:fullscreen .countdown-actions {
