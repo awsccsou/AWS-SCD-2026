@@ -892,20 +892,21 @@ button:disabled {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: url('/assets/event-title-2026.png') center / min(72vw, 900px) auto no-repeat;
-  opacity: .24;
-  mix-blend-mode: multiply;
+  background: url('/assets/event-title-2026.png') center 38% / min(84vw, 900px) auto no-repeat;
+  opacity: .22;
+  filter: invert(1) brightness(1.15);
 }
 
 .countdown:fullscreen .countdown-inner {
-  width: min(1320px, calc(100% - 64px));
+  width: min(1320px, calc(100% - 32px));
   min-height: 100vh;
+  min-height: 100dvh;
   box-sizing: border-box;
   grid-template-columns: 1fr;
   grid-template-rows: auto 1fr auto;
   justify-items: center;
-  gap: clamp(24px, 5vh, 55px);
-  padding-block: clamp(30px, 7vh, 80px);
+  gap: clamp(20px, 5vh, 55px);
+  padding-block: clamp(24px, 7vh, 80px);
 }
 
 .countdown:fullscreen .countdown-inner>* {
@@ -928,25 +929,28 @@ button:disabled {
 .countdown:fullscreen .countdown-values {
   width: min(100%, 1120px);
   align-self: center;
-  gap: clamp(12px, 3vw, 42px);
+  gap: clamp(6px, 2.5vw, 42px);
 }
 
 .countdown:fullscreen .flip-value {
-  font-size: clamp(58px, 12vw, 150px);
+  font-size: clamp(34px, 10.2vw, 150px);
 }
 
 .countdown:fullscreen .countdown-unit {
-  margin-top: 15px;
-  font-size: clamp(15px, 2vw, 22px);
+  margin-top: 12px;
+  font-size: clamp(12px, 2vw, 22px);
 }
 
 .countdown:fullscreen .countdown-actions {
   justify-self: center;
-  gap: 26px;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 16px 26px;
 }
 
 .countdown:fullscreen .countdown-venue {
-  font-size: 15px;
+  display: flex;
+  font-size: 14px;
 }
 
 .countdown:fullscreen .countdown-fullscreen {
