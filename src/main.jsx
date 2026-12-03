@@ -1,17 +1,20 @@
 import React, { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { AnimatePresence, motion, useReducedMotion, MotionConfig, useScroll, useSpring, useTransform } from 'motion/react';
-import { ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, CalendarDays, ChevronDown, Cloud, Code2, Cpu, Download, ImagePlus, Mail, MapPin, Maximize, Menu, Mic, Minimize, Phone, Radio, Shield, Sparkles, Upload, Users, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, CalendarDays, CheckCircle2, ChevronDown, Cloud, Code2, Cpu, Download, ImagePlus, Mail, MapPin, Maximize, Menu, MessageSquarePlus, Mic, Minimize, Phone, Radio, RotateCw, Send, Shield, Sparkles, Upload, Users, X } from 'lucide-react';
 import { photos, sessions, tracks } from './event-data';
 import { getPublishedItems, loadSiteContent, subscribeSiteContent } from './contentStore';
+import { submitQaQuestion } from './qaSheet';
 import { CloudBackdrop, resetTrackTilt, ScrollKite, tiltTrack, TrackAnimation, TrackNetwork } from './event-motion';
+import CardSwap, { Card } from './CardSwap';
+import FlipCard from './FlipCard';
 import { ScdBot } from './ScdBot';
 import './styles.css';
 
 const AdminPanel = lazy(() => import('./AdminPanel').then((mod) => ({ default: mod.AdminPanel })));
 const isAdminPath = () => window.location.pathname.replace(/\/+$/, '').toLowerCase() === '/admin';
 
-const navigation = [['the-day', 'The Experience'], ['tracks', 'Tracks'], ['lineup', 'Schedule'], ['sponsors', 'Sponsors'], ['community', 'Community Partners'], ['volunteers', 'Volunteers'], ['glimpses', 'Glimpses'], ['create-badge', 'Get Badge'], ['venue', 'Venue']];
+const navigation = [['the-day', 'The Experience'], ['tracks', 'Tracks'], ['lineup', 'Schedule'], ['speakers', 'Speakers'], ['sponsors', 'Sponsors'], ['community', 'Community Partners'], ['glimpses', 'Glimpses'], ['create-badge', 'Get Badge'], ['venue', 'Venue']];
 const headerNavigation = navigation;
 const asset = name => '/assets/' + name;
 const mapUrl = 'https://www.google.com/maps/search/?api=1&query=Silver+Oak+University+Ahmedabad+Gujarat';
@@ -436,54 +439,143 @@ function TimelineRow({ title, items, enabled }) {
   </section>;
 }
 
-function Schedule({ enabled, speakersSection }) {
-  const publishedSpeakers = getPublishedItems(speakersSection);
+function Schedule({ enabled }) {
   return <section className="schedule-section" id="lineup"><ScrollAccent enabled={enabled} dark />
     <div className="site-wrap content-section">
       <SectionHeading eyebrow="EVENT SCHEDULE" title="Plan your" accent="community day." description="Saturday, 12 December 2026 · 08:00 AM–05:30 PM IST" enabled={enabled} />
       <TimelineRow title="Morning" items={sessions.slice(0, 5)} enabled={enabled} />
       <TimelineRow title="Afternoon" items={sessions.slice(5)} enabled={enabled} />
       <p className="schedule-note">All times are in IST. Some afternoon activities overlap.</p>
+    </div>
+  </section>;
+}
+
+function Speakers({ enabled, section }) {
+  const publishedSpeakers = getPublishedItems(section);
+  return <section id="speakers" className="community-section speakers-section">
+    <div className="site-wrap content-section">
+      <SectionHeading
+        eyebrow="OUR SPEAKERS"
+        title="Meet our"
+        accent="speakers."
+        description="Meet the voices sharing cloud insights and builder stories at AWS Student Community Day Ahmedabad 2026."
+        enabled={enabled}
+      />
       {publishedSpeakers.length === 0 ? (
-        <Reveal enabled={enabled} className="speakers flex items-center gap-4">
-          <span className="speaker-icon"><Mic size={25} /></span><div><h3>Speakers revealing soon</h3><p>Check back for the full lineup.</p></div>
-        </Reveal>
+        <div className="community-grid">
+          <Reveal enabled={enabled}>
+            <article className="community-card">
+              <span className="community-icon"><Mic size={23} aria-hidden="true" /></span>
+              <div className="community-card-copy">
+                <h3>Speakers</h3>
+                <span className="community-status"><span aria-hidden="true" /> Revealing soon</span>
+              </div>
+            </article>
+          </Reveal>
+        </div>
       ) : (
-        <div className="speakers-revealed">
-          <div className="speakers-revealed-head">
-            <span className="speaker-icon"><Mic size={23} /></span>
-            <div>
-              <h3>Featured Speakers</h3>
-              <p>Meet the voices sharing cloud insights and builder stories at AWS SCD 2026.</p>
-            </div>
-          </div>
-          <div className="revealed-speakers-grid">
-            {publishedSpeakers.map((speaker, i) => (
-              <Reveal key={speaker.id || speaker.name + i} enabled={enabled} delay={(i % 3) * 0.06}>
-                <article className="revealed-speaker-card">
-                  <div className="revealed-speaker-top">
-                    <div className="revealed-avatar dark-avatar">
-                      {speaker.avatarUrl ? <img src={speaker.avatarUrl} alt={speaker.name} loading="lazy" /> : <span>{speaker.name.slice(0, 2).toUpperCase()}</span>}
-                    </div>
-                    <div className="revealed-speaker-meta">
-                      {speaker.track && <span className="revealed-pill dark-pill">{speaker.track}</span>}
-                      <h4>{speaker.name}</h4>
-                      {(speaker.role || speaker.company) && (
-                        <p className="revealed-role">{[speaker.role, speaker.company].filter(Boolean).join(' · ')}</p>
-                      )}
-                    </div>
+        <div className="revealed-speakers-grid">
+          {publishedSpeakers.map((speaker, i) => {
+            const subtitle = [speaker.role, speaker.company].filter(Boolean).join(' · ');
+            const initials = (speaker.name || '?')
+              .split(/\s+/)
+              .filter(Boolean)
+              .slice(0, 2)
+              .map((part) => part[0].toUpperCase())
+              .join('');
+
+            const frontFace = (
+              <div className="speaker-flip-front">
+                {speaker.avatarUrl ? (
+                  <img className="speaker-flip-photo" src={speaker.avatarUrl} alt={speaker.name} loading="lazy" />
+                ) : (
+                  <div className="speaker-flip-monogram" aria-hidden="true">
+                    <span>{initials}</span>
                   </div>
-                  {speaker.topic && <p className="revealed-topic">{speaker.topic}</p>}
-                  {speaker.bio && <p className="revealed-bio">{speaker.bio}</p>}
-                  {speaker.linkedinUrl && (
-                    <a className="revealed-link dark-link" href={speaker.linkedinUrl} target="_blank" rel="noreferrer">
-                      Connect <ArrowUpRight size={14} />
-                    </a>
+                )}
+                <div className="speaker-flip-scrim" aria-hidden="true" />
+                <div className="speaker-flip-top">
+                  <span className="speaker-flip-badge">{speaker.track || 'Speaker'}</span>
+                  <span className="speaker-flip-cue">
+                    <RotateCw size={12} aria-hidden="true" /> Flip
+                  </span>
+                </div>
+                <div className="speaker-flip-front-copy">
+                  <h4>{speaker.name}</h4>
+                  {subtitle && <p>{subtitle}</p>}
+                </div>
+              </div>
+            );
+
+            const backFace = (
+              <div className="speaker-flip-back">
+                {speaker.avatarUrl && (
+                  <img className="speaker-flip-ghost" src={speaker.avatarUrl} alt="" aria-hidden="true" loading="lazy" />
+                )}
+                <div className="speaker-flip-back-inner">
+                  <div className="speaker-flip-top">
+                    <span className="speaker-flip-badge">{speaker.track || 'Session'}</span>
+                    <span className="speaker-flip-cue">
+                      <RotateCw size={12} aria-hidden="true" /> Back
+                    </span>
+                  </div>
+                  <div className="speaker-flip-back-head">
+                    <h4>{speaker.name}</h4>
+                    {subtitle && <p className="speaker-flip-back-role">{subtitle}</p>}
+                  </div>
+                  {speaker.topic && (
+                    <div className="speaker-flip-topic-box">
+                      <span>SESSION TOPIC</span>
+                      <strong>{speaker.topic}</strong>
+                    </div>
                   )}
-                </article>
+                  {speaker.bio && <p className="speaker-flip-bio">{speaker.bio}</p>}
+                  <div className="speaker-flip-back-foot">
+                    <span>AWS SCD · 2026</span>
+                    {speaker.linkedinUrl && (
+                      <a
+                        className="revealed-link dark-link"
+                        href={speaker.linkedinUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        Connect <ArrowUpRight size={14} />
+                      </a>
+                    )}
+                  </div>
+                </div>
+              </div>
+            );
+
+            return (
+              <Reveal key={speaker.id || speaker.name + i} enabled={enabled} delay={(i % 3) * 0.06} className="speaker-flip-slot">
+                <FlipCard
+                  front={frontFace}
+                  back={backFace}
+                  axis="y"
+                  flipOnClick
+                  draggable
+                  tilt
+                  tiltMax={10}
+                  glare
+                  glareOpacity={0.2}
+                  hoverScale={1.025}
+                  perspective={1100}
+                  stiffness={170}
+                  damping={20}
+                  width="100%"
+                  height={390}
+                  radius={18}
+                  background="#082235"
+                  color="#fff1cf"
+                  shadow
+                  shadowColor="#0b2c43"
+                  shadowOpacity={0.35}
+                  ariaLabel={`Speaker card for ${speaker.name}. Click or press Enter to flip for talk details.`}
+                />
               </Reveal>
-            ))}
-          </div>
+            );
+          })}
         </div>
       )}
     </div>
@@ -495,8 +587,8 @@ function Community({ enabled, section }) {
   return <section id="community" className="community-section">
     <div className="site-wrap content-section">
       <SectionHeading eyebrow="COMMUNITY PARTNERS" title="Meet our" accent="community partners." description="Meet the people and organizations helping make this community day happen." enabled={enabled} />
-      <div className="community-grid">
-        {items.length === 0 ? (
+      {items.length === 0 ? (
+        <div className="community-grid">
           <Reveal enabled={enabled}>
             <article className="community-card">
               <span className="community-icon"><Users size={23} aria-hidden="true" /></span>
@@ -506,29 +598,112 @@ function Community({ enabled, section }) {
               </div>
             </article>
           </Reveal>
-        ) : (
-          items.map((partner, i) => (
-            <Reveal key={partner.id || partner.name + i} enabled={enabled} delay={(i % 3) * 0.06}>
-              <article className="community-card revealed-card">
-                <span className="community-icon revealed-logo-box">
-                  {partner.logoUrl ? <img src={partner.logoUrl} alt={partner.name} loading="lazy" /> : <Users size={23} aria-hidden="true" />}
-                </span>
-                <div className="community-card-copy">
-                  <h3>{partner.name}</h3>
-                  {(partner.type || partner.city) && (
-                    <span className="community-status"><span aria-hidden="true" /> {[partner.type, partner.city].filter(Boolean).join(' · ')}</span>
-                  )}
-                  {partner.websiteUrl && (
-                    <a className="revealed-link" href={partner.websiteUrl} target="_blank" rel="noreferrer">
-                      Visit community <ArrowUpRight size={14} />
-                    </a>
-                  )}
+        </div>
+      ) : (
+        <div className="revealed-speakers-grid">
+          {items.map((partner, i) => {
+            const subtitle = [partner.type, partner.city].filter(Boolean).join(' · ');
+            const initials = (partner.name || '?')
+              .split(/\s+/)
+              .filter(Boolean)
+              .slice(0, 2)
+              .map((part) => part[0].toUpperCase())
+              .join('');
+
+            const frontFace = (
+              <div className="speaker-flip-front">
+                {partner.logoUrl ? (
+                  <img className="speaker-flip-photo" src={partner.logoUrl} alt={partner.name} loading="lazy" />
+                ) : (
+                  <div className="speaker-flip-monogram" aria-hidden="true">
+                    <span>{initials}</span>
+                  </div>
+                )}
+                <div className="speaker-flip-scrim" aria-hidden="true" />
+                <div className="speaker-flip-top">
+                  <span className="speaker-flip-badge">{partner.type || 'Partner'}</span>
+                  <span className="speaker-flip-cue">
+                    <RotateCw size={12} aria-hidden="true" /> Flip
+                  </span>
                 </div>
-              </article>
-            </Reveal>
-          ))
-        )}
-      </div>
+                <div className="speaker-flip-front-copy">
+                  <h4>{partner.name}</h4>
+                  {subtitle && <p>{subtitle}</p>}
+                </div>
+              </div>
+            );
+
+            const backFace = (
+              <div className="speaker-flip-back">
+                {partner.logoUrl && (
+                  <img className="speaker-flip-ghost" src={partner.logoUrl} alt="" aria-hidden="true" loading="lazy" />
+                )}
+                <div className="speaker-flip-back-inner">
+                  <div className="speaker-flip-top">
+                    <span className="speaker-flip-badge">{partner.type || 'Partner'}</span>
+                    <span className="speaker-flip-cue">
+                      <RotateCw size={12} aria-hidden="true" /> Back
+                    </span>
+                  </div>
+                  <div className="speaker-flip-back-head">
+                    <h4>{partner.name}</h4>
+                    {partner.city && <p className="speaker-flip-back-role">{partner.city}</p>}
+                  </div>
+                  <div className="speaker-flip-topic-box">
+                    <span>COMMUNITY PARTNER</span>
+                    <strong>{subtitle || 'AWS Student Community Partner'}</strong>
+                  </div>
+                  <p className="speaker-flip-bio">
+                    Collaborating with student builders and cloud enthusiasts for AWS Student Community Day Ahmedabad 2026.
+                  </p>
+                  <div className="speaker-flip-back-foot">
+                    <span>AWS SCD · 2026</span>
+                    {partner.websiteUrl && (
+                      <a
+                        className="revealed-link dark-link"
+                        href={partner.websiteUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        Visit community <ArrowUpRight size={14} />
+                      </a>
+                    )}
+                  </div>
+                </div>
+              </div>
+            );
+
+            return (
+              <Reveal key={partner.id || partner.name + i} enabled={enabled} delay={(i % 3) * 0.06} className="speaker-flip-slot">
+                <FlipCard
+                  front={frontFace}
+                  back={backFace}
+                  axis="y"
+                  flipOnClick
+                  draggable
+                  tilt
+                  tiltMax={10}
+                  glare
+                  glareOpacity={0.2}
+                  hoverScale={1.025}
+                  perspective={1100}
+                  stiffness={170}
+                  damping={20}
+                  width="100%"
+                  height={390}
+                  radius={18}
+                  background="#082235"
+                  color="#fff1cf"
+                  shadow
+                  shadowColor="#0b2c43"
+                  shadowOpacity={0.35}
+                  ariaLabel={`Community partner card for ${partner.name}. Click or press Enter to flip for details.`}
+                />
+              </Reveal>
+            );
+          })}
+        </div>
+      )}
     </div>
   </section>;
 }
@@ -537,9 +712,15 @@ function Sponsors({ enabled, section }) {
   const items = getPublishedItems(section);
   return <section id="sponsors" className="community-section sponsor-section">
     <div className="site-wrap content-section">
-      <SectionHeading eyebrow="OUR SPONSORS" title="Powered by" accent="our sponsors." description="Meet the organizations supporting AWS Student Community Day Ahmedabad 2026." enabled={enabled} />
-      <div className={'community-grid' + (items.length > 0 ? ' is-revealed' : '')}>
-        {items.length === 0 ? (
+      <SectionHeading
+        eyebrow="OUR SPONSORS"
+        title="Powered by"
+        accent="our sponsors."
+        description={items.length > 0 ? 'Click the card behind each sponsor (or drag) to swap between their logo and details.' : 'Meet the organizations supporting AWS Student Community Day Ahmedabad 2026.'}
+        enabled={enabled}
+      />
+      {items.length === 0 ? (
+        <div className="community-grid">
           <Reveal enabled={enabled}>
             <article className="community-card">
               <span className="community-icon"><Cloud size={23} aria-hidden="true" /></span>
@@ -549,71 +730,93 @@ function Sponsors({ enabled, section }) {
               </div>
             </article>
           </Reveal>
-        ) : (
-          items.map((sponsor, i) => (
-            <Reveal key={sponsor.id || sponsor.name + i} enabled={enabled} delay={(i % 3) * 0.06}>
-              <article className="community-card revealed-card">
-                <span className="community-icon revealed-logo-box">
-                  {sponsor.logoUrl ? <img src={sponsor.logoUrl} alt={sponsor.name} loading="lazy" /> : <Cloud size={23} aria-hidden="true" />}
-                </span>
-                <div className="community-card-copy">
-                  {sponsor.tier && <span className="community-status"><span aria-hidden="true" /> {sponsor.tier}</span>}
-                  <h3 style={{ marginTop: sponsor.tier ? 8 : 0 }}>{sponsor.name}</h3>
-                  {sponsor.description && <p className="revealed-card-desc">{sponsor.description}</p>}
-                  {sponsor.websiteUrl && (
-                    <a className="revealed-link" href={sponsor.websiteUrl} target="_blank" rel="noreferrer">
-                      Visit sponsor <ArrowUpRight size={14} />
-                    </a>
-                  )}
-                </div>
-              </article>
-            </Reveal>
-          ))
-        )}
-      </div>
-    </div>
-  </section>;
-}
+        </div>
+      ) : (
+        <div className="revealed-sponsors-grid">
+          {items.map((sponsor, i) => (
+            <Reveal key={sponsor.id || sponsor.name + i} enabled={enabled} delay={(i % 3) * 0.06} className="sponsor-swap-slot">
+              <CardSwap
+                width={440}
+                height={320}
+                cardDistance={40}
+                verticalDistance={58}
+                depth={80}
+                skewAmount={-3.5}
+                visibleCards={2}
+                cardRadius={18}
+                speed={1.1}
+                bounce={0.28}
+                parallax={0.35}
+                hoverSpread={0.12}
+                dim={0.3}
+                autoplay={false}
+                draggable
+                theme="scd"
+                ariaLabel={`${sponsor.name} sponsor card stack. Click the back card to swap between logo and details.`}
+              >
+                <Card customClass="sponsor-swap-logo-card">
+                  <div className="card-swap-item">
+                    <div className="card-swap-head">
+                      <div className="card-swap-head-left">
+                        <span className="card-swap-icon" aria-hidden="true"><Cloud size={14} /></span>
+                        <span className="card-swap-title">{sponsor.name}</span>
+                      </div>
+                      <button type="button" className="sponsor-swap-chip" data-swap-next>
+                        Details <ArrowRight size={12} />
+                      </button>
+                    </div>
+                    <div className="card-swap-media">
+                      {sponsor.logoUrl ? (
+                        <img src={sponsor.logoUrl} alt={sponsor.name} draggable={false} loading="lazy" />
+                      ) : (
+                        <div className="sponsor-swap-fallback">
+                          <span>{(sponsor.name || '?').slice(0, 2).toUpperCase()}</span>
+                          <strong>{sponsor.name}</strong>
+                          {sponsor.tier && <em>{sponsor.tier}</em>}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </Card>
 
-function Volunteers({ enabled, section }) {
-  const items = getPublishedItems(section);
-  return <section id="volunteers" className="community-section volunteer-section">
-    <div className="site-wrap content-section">
-      <SectionHeading eyebrow="JOIN THE TEAM" title="Meet our" accent="volunteers." description="The people bringing AWS Student Community Day Ahmedabad 2026 to life." enabled={enabled} />
-      <div className="community-grid">
-        {items.length === 0 ? (
-          <Reveal enabled={enabled}>
-            <article className="community-card">
-              <span className="community-icon"><Sparkles size={23} aria-hidden="true" /></span>
-              <div className="community-card-copy">
-                <h3>Volunteers</h3>
-                <span className="community-status"><span aria-hidden="true" /> Revealing soon</span>
-              </div>
-            </article>
-          </Reveal>
-        ) : (
-          items.map((volunteer, i) => (
-            <Reveal key={volunteer.id || volunteer.name + i} enabled={enabled} delay={(i % 3) * 0.06}>
-              <article className="community-card revealed-card">
-                <span className="community-icon revealed-avatar-circle">
-                  {volunteer.avatarUrl ? <img src={volunteer.avatarUrl} alt={volunteer.name} loading="lazy" /> : <strong>{volunteer.name.slice(0, 2).toUpperCase()}</strong>}
-                </span>
-                <div className="community-card-copy">
-                  <h3>{volunteer.name}</h3>
-                  {(volunteer.role || volunteer.team) && (
-                    <span className="community-status"><span aria-hidden="true" /> {[volunteer.role, volunteer.team].filter(Boolean).join(' · ')}</span>
-                  )}
-                  {volunteer.linkedinUrl && (
-                    <a className="revealed-link" href={volunteer.linkedinUrl} target="_blank" rel="noreferrer">
-                      Profile <ArrowUpRight size={14} />
-                    </a>
-                  )}
-                </div>
-              </article>
+                <Card customClass="sponsor-swap-detail-card">
+                  <div className="card-swap-item sponsor-swap-detail-item">
+                    <div className="card-swap-head">
+                      <div className="card-swap-head-left">
+                        <span className="card-swap-icon" aria-hidden="true"><Sparkles size={14} /></span>
+                        <span className="card-swap-title">
+                          {sponsor.tier ? `Details · ${sponsor.tier}` : 'Sponsor Details'}
+                        </span>
+                      </div>
+                      <span className="sponsor-swap-tier-dot" aria-hidden="true" />
+                    </div>
+                    <div className="sponsor-swap-detail-body">
+                      {sponsor.tier && <span className="sponsor-swap-pill">{sponsor.tier}</span>}
+                      <h4>{sponsor.name}</h4>
+                      <p>{sponsor.description || 'Supporting student cloud builders at AWS Student Community Day Ahmedabad 2026.'}</p>
+                      <div className="sponsor-swap-detail-foot">
+                        <button type="button" className="sponsor-swap-back-btn" data-swap-next>
+                          <ArrowLeft size={12} /> Logo
+                        </button>
+                        {sponsor.websiteUrl && (
+                          <a
+                            className="revealed-link dark-link"
+                            href={sponsor.websiteUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            Visit sponsor <ArrowUpRight size={14} />
+                          </a>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </Card>
+              </CardSwap>
             </Reveal>
-          ))
-        )}
-      </div>
+          ))}
+        </div>
+      )}
     </div>
   </section>;
 }
@@ -860,14 +1063,150 @@ function Gallery({ enabled }) {
   </section>;
 }
 
-function Venue({ enabled, saveDate, qaSection }) {
+function QuestionFormSection({ enabled }) {
+  const [form, setForm] = useState({ name: '', contact: '', email: '', question: '' });
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
+  const [submitted, setSubmitted] = useState(false);
+
+  function updateField(field, value) {
+    setError('');
+    setForm((prev) => ({ ...prev, [field]: value }));
+  }
+
+  async function handleSubmit(event) {
+    event.preventDefault();
+    if (submitting) return;
+    setError('');
+    setSubmitting(true);
+    try {
+      await submitQaQuestion(form);
+      setSubmitted(true);
+      setForm({ name: '', contact: '', email: '', question: '' });
+    } catch (err) {
+      setError(err?.message || 'Could not submit your question. Please try again.');
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <section id="qa" className="qa-section">
+      <div className="site-wrap content-section">
+        <SectionHeading
+          eyebrow="ASK A QUESTION"
+          title="Still curious?"
+          accent="Ask us directly."
+          description="Have a question or something you want to share? Send it here and our team will get back to you."
+          enabled={enabled}
+        />
+        <Reveal enabled={enabled}>
+          <div className="qa-form-shell">
+            <div className="qa-form-aside">
+              <span className="qa-mark" aria-hidden="true">
+                <MessageSquarePlus size={24} />
+              </span>
+              <div>
+                <h3>Share your question</h3>
+                <p>
+                  Ask about sessions, tracks, venue logistics, or participation at AWS Student Community Day Ahmedabad 2026.
+                </p>
+              </div>
+              <div className="qa-form-highlights">
+                <span>12 December 2026 · Silver Oak University</span>
+                <span>Responses handled by the organizing team</span>
+              </div>
+            </div>
+
+            {submitted ? (
+              <div className="qa-form-success" role="status">
+                <CheckCircle2 size={32} aria-hidden="true" />
+                <h4>Question received!</h4>
+                <p>Thank you for reaching out. Our team has recorded your inquiry.</p>
+                <button type="button" className="cta secondary" onClick={() => setSubmitted(false)}>
+                  Ask another question
+                </button>
+              </div>
+            ) : (
+              <form className="qa-form" onSubmit={handleSubmit} noValidate>
+                <div className="qa-form-row">
+                  <div className="qa-form-field">
+                    <label htmlFor="qa-name">Full Name *</label>
+                    <input
+                      id="qa-name"
+                      type="text"
+                      value={form.name}
+                      onChange={(e) => updateField('name', e.target.value)}
+                      placeholder="Your full name"
+                      autoComplete="name"
+                      required
+                    />
+                  </div>
+                  <div className="qa-form-field">
+                    <label htmlFor="qa-contact">Contact Number *</label>
+                    <input
+                      id="qa-contact"
+                      type="tel"
+                      value={form.contact}
+                      onChange={(e) => updateField('contact', e.target.value)}
+                      placeholder="+91 98765 43210"
+                      autoComplete="tel"
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div className="qa-form-field">
+                  <label htmlFor="qa-email">Email Address *</label>
+                  <input
+                    id="qa-email"
+                    type="email"
+                    value={form.email}
+                    onChange={(e) => updateField('email', e.target.value)}
+                    placeholder="you@example.com"
+                    autoComplete="email"
+                    required
+                  />
+                </div>
+
+                <div className="qa-form-field">
+                  <label htmlFor="qa-question-input">Question or Message *</label>
+                  <textarea
+                    id="qa-question-input"
+                    rows={4}
+                    value={form.question}
+                    onChange={(e) => updateField('question', e.target.value)}
+                    placeholder="Write what you want to ask or share..."
+                    required
+                  />
+                </div>
+
+                {error && (
+                  <p className="qa-form-error" role="alert">
+                    {error}
+                  </p>
+                )}
+
+                <button type="submit" className="cta" disabled={submitting}>
+                  <Send size={16} />
+                  {submitting ? 'Submitting...' : 'Submit Question'}
+                </button>
+              </form>
+            )}
+          </div>
+        </Reveal>
+      </div>
+    </section>
+  );
+}
+
+function Venue({ enabled, saveDate }) {
   const questions = [
     ['When and where is the event?', 'Saturday, 12 December 2026, from 08:00 AM to 05:30 PM IST at Aryabhata Auditorium, 5th floor, EB-Block, Silver Oak University, Ahmedabad.'],
     ['Is the schedule available?', 'Yes. The schedule section has all ten activities and their timings.'],
     ['How can I register?', 'Registrations are open on KonfHub. Select Get Ticket in the navigation to open the registration page.'],
     ['What topics will be covered?', 'Explore Behind AWS Scenes, DevSecOps, Quantum, AI Agents, Robotics, and IoT TwinMaker in the technical tracks section.']
   ];
-  const extraQa = getPublishedItems(qaSection);
   return <>
     <section id="venue" className="venue-section">
       <div className="site-wrap content-section venue-layout grid items-center gap-8 lg:grid-cols-2">
@@ -886,44 +1225,7 @@ function Venue({ enabled, saveDate, qaSection }) {
       <SectionHeading eyebrow="EVENT FAQ" title="Good to" accent="know." enabled={enabled} />
       <div className="faq-list">{questions.map(([question, answer]) => <details key={question}><summary>{question}<ChevronDown size={19} /></summary><p>{answer}</p></details>)}</div>
     </section>
-    <section id="qa" className="qa-section">
-      <div className="site-wrap content-section">
-        <SectionHeading
-          eyebrow="QUESTIONS & ANSWERS"
-          title="Still curious?"
-          accent="We've got you."
-          description={extraQa.length > 0 ? 'Answers to common questions from the community.' : 'More answers about the event will be shared here soon.'}
-          enabled={enabled}
-        />
-        {extraQa.length === 0 ? (
-          <Reveal enabled={enabled}>
-            <article className="qa-card">
-              <span className="qa-mark" aria-hidden="true">Q&amp;A</span>
-              <div className="qa-card-copy">
-                <h3>More questions, more answers</h3>
-                <p>We’re putting together helpful answers for attendees. Check back soon!</p>
-              </div>
-              <span className="community-status"><span aria-hidden="true" /> Revealing soon</span>
-            </article>
-          </Reveal>
-        ) : (
-          <div className="faq-list qa-revealed-list">
-            {extraQa.map((item, i) => (
-              <details key={item.id || item.question + i}>
-                <summary>
-                  <span className="qa-summary-title">
-                    {item.category && <span className="community-status">{item.category}</span>}
-                    <span>{item.question}</span>
-                  </span>
-                  <ChevronDown size={19} />
-                </summary>
-                <p>{item.answer}</p>
-              </details>
-            ))}
-          </div>
-        )}
-      </div>
-    </section>
+    <QuestionFormSection enabled={enabled} />
   </>;
 }
 
@@ -956,13 +1258,13 @@ function PublicSite({ enabled }) {
       <Hero enabled={enabled} saveDate={saveDate} />
       <Experience enabled={enabled} />
       <Tracks enabled={enabled} />
-      <Schedule enabled={enabled} speakersSection={siteContent.speakers} />
+      <Schedule enabled={enabled} />
+      <Speakers enabled={enabled} section={siteContent.speakers} />
       <Sponsors enabled={enabled} section={siteContent.sponsors} />
       <Community enabled={enabled} section={siteContent.community} />
-      <Volunteers enabled={enabled} section={siteContent.volunteers} />
       <BadgeCreator enabled={enabled} />
       <Gallery enabled={enabled} />
-      <Venue enabled={enabled} saveDate={saveDate} qaSection={siteContent.qa} />
+      <Venue enabled={enabled} saveDate={saveDate} />
     </main>
     <footer className="site-footer" id="contact">
       <div className="site-wrap footer-shell">

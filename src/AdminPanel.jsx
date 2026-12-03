@@ -3,29 +3,49 @@ import { AnimatePresence, motion } from 'motion/react';
 import {
   ArrowDown,
   ArrowLeft,
+  ArrowRight,
   ArrowUp,
   ArrowUpRight,
   Check,
   Cloud,
+  Copy,
   Download,
   Edit3,
   Eye,
   EyeOff,
+  FileSpreadsheet,
   HelpCircle,
   ImagePlus,
   Lock,
   LogOut,
+  Maximize2,
   Mic,
+  Minimize2,
   Plus,
+  RefreshCw,
   RotateCcw,
   Shield,
-  Sparkles,
   Trash2,
   Upload,
   Users,
   X,
 } from 'lucide-react';
 import { CloudBackdrop } from './event-motion';
+import {
+  APPS_SCRIPT_CODE,
+  clearDoneQaKeys,
+  deleteLocalQaSubmission,
+  deleteSheetQuestionRow,
+  fetchSheetQuestionCount,
+  getQaItemKey,
+  getQaWebhookUrl,
+  loadDoneQaKeys,
+  loadLocalQaSubmissions,
+  QA_SHEET_URL,
+  saveQaWebhookUrl,
+  subscribeQaUpdates,
+  toggleQaDone,
+} from './qaSheet';
 import {
   compressImageFile,
   exportSiteContentJson,
@@ -58,8 +78,6 @@ const SECTION_ICONS = {
   speakers: Mic,
   sponsors: Cloud,
   community: Users,
-  volunteers: Sparkles,
-  qa: HelpCircle,
 };
 
 const EMPTY_FORMS = {
@@ -88,20 +106,6 @@ const EMPTY_FORMS = {
     city: 'Ahmedabad',
     logoUrl: '',
     websiteUrl: '',
-    published: true,
-  },
-  volunteers: {
-    name: '',
-    role: '',
-    team: 'Core Team',
-    avatarUrl: '',
-    linkedinUrl: '',
-    published: true,
-  },
-  qa: {
-    question: '',
-    answer: '',
-    category: 'General',
     published: true,
   },
 };
@@ -246,7 +250,7 @@ function AdminLogin({ enabled, onSuccess }) {
                 </div>
               </div>
               <p className="admin-login-subtitle">
-                Sign in to manage Speakers, Sponsors, Community Partners, Volunteers, and Q&amp;A sections.
+                Sign in to manage Speakers, Sponsors, Community Partners, and attendee Questions.
               </p>
             </div>
 
@@ -426,12 +430,7 @@ function SectionManager({ sectionKey, sectionData, onUpdateSection, showToast })
     event.preventDefault();
     setFormError('');
 
-    if (sectionKey === 'qa') {
-      if (!form.question.trim() || !form.answer.trim()) {
-        setFormError('Please enter both a question and an answer.');
-        return;
-      }
-    } else if (!form.name.trim()) {
+    if (!form.name.trim()) {
       setFormError(`Please enter the ${meta.singular.toLowerCase()} name.`);
       return;
     }
@@ -753,104 +752,6 @@ function SectionManager({ sectionKey, sectionData, onUpdateSection, showToast })
             </>
           )}
 
-          {sectionKey === 'volunteers' && (
-            <>
-              <div className="admin-field">
-                <label htmlFor="vol-name">Volunteer Name *</label>
-                <input
-                  id="vol-name"
-                  className="admin-input"
-                  type="text"
-                  value={form.name}
-                  onChange={(e) => setField('name', e.target.value)}
-                  placeholder="e.g., Aarav Shah"
-                  required
-                />
-              </div>
-              <div className="admin-field-row">
-                <div className="admin-field">
-                  <label htmlFor="vol-role">Role</label>
-                  <input
-                    id="vol-role"
-                    className="admin-input"
-                    type="text"
-                    value={form.role}
-                    onChange={(e) => setField('role', e.target.value)}
-                    placeholder="e.g., Track Coordinator"
-                  />
-                </div>
-                <div className="admin-field">
-                  <label htmlFor="vol-team">Team</label>
-                  <input
-                    id="vol-team"
-                    className="admin-input"
-                    type="text"
-                    value={form.team}
-                    onChange={(e) => setField('team', e.target.value)}
-                    placeholder="e.g., Core Team, Logistics, Design"
-                  />
-                </div>
-              </div>
-              <ImageField
-                label="Volunteer Photo"
-                value={form.avatarUrl}
-                onChange={(val) => setField('avatarUrl', val)}
-                hint="Optional portrait photo."
-              />
-              <div className="admin-field">
-                <label htmlFor="vol-link">LinkedIn / Profile URL</label>
-                <input
-                  id="vol-link"
-                  className="admin-input"
-                  type="url"
-                  value={form.linkedinUrl}
-                  onChange={(e) => setField('linkedinUrl', e.target.value)}
-                  placeholder="https://linkedin.com/in/..."
-                />
-              </div>
-            </>
-          )}
-
-          {sectionKey === 'qa' && (
-            <>
-              <div className="admin-field">
-                <label htmlFor="qa-question">Question *</label>
-                <input
-                  id="qa-question"
-                  className="admin-input"
-                  type="text"
-                  value={form.question}
-                  onChange={(e) => setField('question', e.target.value)}
-                  placeholder="e.g., Will lunch and swags be provided?"
-                  required
-                />
-              </div>
-              <div className="admin-field">
-                <label htmlFor="qa-category">Category Tag</label>
-                <input
-                  id="qa-category"
-                  className="admin-input"
-                  type="text"
-                  value={form.category}
-                  onChange={(e) => setField('category', e.target.value)}
-                  placeholder="e.g., General, Venue, Registration, Swags"
-                />
-              </div>
-              <div className="admin-field">
-                <label htmlFor="qa-answer">Answer *</label>
-                <textarea
-                  id="qa-answer"
-                  className="admin-input admin-textarea"
-                  rows={4}
-                  value={form.answer}
-                  onChange={(e) => setField('answer', e.target.value)}
-                  placeholder="Write a helpful, clear answer for attendees..."
-                  required
-                />
-              </div>
-            </>
-          )}
-
           <label className="admin-checkbox">
             <input
               type="checkbox"
@@ -896,27 +797,21 @@ function SectionManager({ sectionKey, sectionData, onUpdateSection, showToast })
           ) : (
             <ul className="admin-item-list">
               {items.map((item, idx) => {
-                const title = sectionKey === 'qa' ? item.question : item.name;
+                const title = item.name;
                 const subtitle =
                   sectionKey === 'speakers'
                     ? [item.role, item.company, item.topic].filter(Boolean).join(' · ')
                     : sectionKey === 'sponsors'
                       ? [item.tier, item.description].filter(Boolean).join(' · ')
-                      : sectionKey === 'community'
-                        ? [item.type, item.city].filter(Boolean).join(' · ')
-                        : sectionKey === 'volunteers'
-                          ? [item.role, item.team].filter(Boolean).join(' · ')
-                          : [item.category, item.answer].filter(Boolean).join(' · ');
+                      : [item.type, item.city].filter(Boolean).join(' · ');
                 const thumb = item.avatarUrl || item.logoUrl;
                 const isPublished = item.published !== false;
 
                 return (
                   <li key={item.id} className={'admin-item-row' + (isPublished ? '' : ' is-draft')}>
-                    {sectionKey !== 'qa' && (
-                      <div className="admin-item-thumb" aria-hidden="true">
-                        {thumb ? <img src={thumb} alt="" /> : <span>{(title || '?').slice(0, 2).toUpperCase()}</span>}
-                      </div>
-                    )}
+                    <div className="admin-item-thumb" aria-hidden="true">
+                      {thumb ? <img src={thumb} alt="" /> : <span>{(title || '?').slice(0, 2).toUpperCase()}</span>}
+                    </div>
                     <div className="admin-item-body">
                       <div className="admin-item-title-line">
                         <strong>{title}</strong>
@@ -1096,7 +991,7 @@ function SecurityAndPublishTab({ content, session, onReplaceContent, onSessionUp
 
           {confirmReset ? (
             <div className="admin-inline-confirm">
-              <span>Reset all 5 sections back to repository defaults?</span>
+              <span>Reset all 3 revealing sections back to repository defaults?</span>
               <button type="button" className="cta small" onClick={handleResetContent}>
                 Yes, reset
               </button>
@@ -1203,12 +1098,691 @@ function SecurityAndPublishTab({ content, session, onReplaceContent, onSessionUp
   );
 }
 
+const stageCardVariants = {
+  enter: (dir) => ({
+    x: dir >= 0 ? 150 : -150,
+    opacity: 0,
+    scale: 0.96,
+    rotate: dir >= 0 ? 2.5 : -2.5,
+  }),
+  center: {
+    x: 0,
+    opacity: 1,
+    scale: 1,
+    rotate: 0,
+  },
+  exit: (dir) => ({
+    x: dir >= 0 ? -170 : 170,
+    opacity: 0,
+    scale: 0.95,
+    rotate: dir >= 0 ? -3 : 3,
+  }),
+};
+
+function QuestionStageModal({ items, index, doneSet, onToggleDone, onChangeIndex, onClose }) {
+  const stageRef = useRef(null);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [showContact, setShowContact] = useState(false);
+  const [direction, setDirection] = useState(1);
+
+  const safeIndex = index === null ? -1 : Math.max(0, Math.min(index, items.length - 1));
+  const current = safeIndex >= 0 ? items[safeIndex] : null;
+  const hasPrev = safeIndex > 0;
+  const hasNext = safeIndex >= 0 && safeIndex < items.length - 1;
+  const currentKey = current ? getQaItemKey(current) : '';
+  const isCurrentDone = Boolean(currentKey && doneSet.has(currentKey));
+
+  function goNext() {
+    if (!current || !hasNext) return;
+    setDirection(1);
+    onChangeIndex(safeIndex + 1);
+  }
+
+  function goPrev() {
+    if (!hasPrev) return;
+    setDirection(-1);
+    onChangeIndex(safeIndex - 1);
+  }
+
+  useEffect(() => {
+    if (!current) return;
+    function syncFs() {
+      setIsFullscreen(document.fullscreenElement === stageRef.current);
+    }
+    function onKey(event) {
+      if (event.key === 'Escape') {
+        if (document.fullscreenElement) {
+          document.exitFullscreen().catch(() => {});
+        } else {
+          onClose();
+        }
+      } else if (event.key === 'ArrowRight' && safeIndex < items.length - 1) {
+        event.preventDefault();
+        setDirection(1);
+        onChangeIndex(safeIndex + 1);
+      } else if (event.key === 'ArrowLeft' && safeIndex > 0) {
+        event.preventDefault();
+        setDirection(-1);
+        onChangeIndex(safeIndex - 1);
+      }
+    }
+    document.addEventListener('fullscreenchange', syncFs);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('fullscreenchange', syncFs);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [current, safeIndex, items.length, onChangeIndex, onClose]);
+
+  if (!current) return null;
+
+  async function toggleBrowserFullscreen() {
+    try {
+      if (document.fullscreenElement === stageRef.current) {
+        await document.exitFullscreen();
+      } else if (stageRef.current?.requestFullscreen) {
+        await stageRef.current.requestFullscreen();
+      }
+    } catch {
+      // Stage modal already occupies 100% of viewport
+    }
+  }
+
+  function handleClose() {
+    if (document.fullscreenElement === stageRef.current) {
+      document.exitFullscreen().catch(() => {});
+    }
+    onClose();
+  }
+
+  const name = current.name || 'Attendee';
+  const initials = name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0].toUpperCase())
+    .join('');
+
+  return (
+    <div
+      ref={stageRef}
+      className="qa-stage-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Fullscreen question presenter"
+    >
+      <div className="qa-stage-topbar">
+        <div className="qa-stage-brand">
+          <p className="eyebrow section-label qa-stage-eyebrow">
+            <span /> AWS STUDENT COMMUNITY DAY · LIVE Q&amp;A
+          </p>
+          <span className="qa-stage-counter">
+            Question {safeIndex + 1} of {items.length}
+          </span>
+        </div>
+
+        <div className="qa-stage-top-actions">
+          <button
+            type="button"
+            className="qa-stage-util-btn"
+            onClick={() => setShowContact((v) => !v)}
+            aria-pressed={showContact}
+          >
+            {showContact ? <EyeOff size={15} /> : <Eye size={15} />}
+            <span>{showContact ? 'Hide contact' : 'Show contact'}</span>
+          </button>
+          <button
+            type="button"
+            className="qa-stage-util-btn"
+            onClick={toggleBrowserFullscreen}
+            aria-label={isFullscreen ? 'Exit monitor fullscreen' : 'Enter monitor fullscreen'}
+          >
+            {isFullscreen ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
+            <span>{isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}</span>
+          </button>
+          <button
+            type="button"
+            className="qa-stage-close-btn"
+            onClick={handleClose}
+            aria-label="Close stage presenter"
+          >
+            <X size={19} />
+          </button>
+        </div>
+      </div>
+
+      <div className="qa-stage-center">
+        <AnimatePresence mode="wait" custom={direction} initial={false}>
+          <motion.div
+            key={currentKey || safeIndex}
+            custom={direction}
+            variants={stageCardVariants}
+            initial="enter"
+            animate="center"
+            exit="exit"
+            transition={{ duration: 0.32, ease }}
+            drag={items.length > 1 ? 'x' : false}
+            dragConstraints={{ left: 0, right: 0 }}
+            dragElastic={0.25}
+            onDragEnd={(_, info) => {
+              if (info.offset.x < -80 && hasNext) goNext();
+              else if (info.offset.x > 80 && hasPrev) goPrev();
+            }}
+            className={'qa-stage-card' + (isCurrentDone ? ' is-done' : '')}
+          >
+            <div className="qa-stage-card-accent" aria-hidden="true" />
+            <div className="qa-stage-card-meta">
+              <span className="qa-stage-tag">ATTENDEE QUESTION</span>
+              <div className="qa-stage-pills">
+                {isCurrentDone && (
+                  <span className="qa-stage-done-pill">
+                    <Check size={12} /> Done
+                  </span>
+                )}
+                {current.rowNumber && <span className="qa-stage-row-pill">Row #{current.rowNumber}</span>}
+              </div>
+            </div>
+
+            <blockquote className="qa-stage-question">
+              &ldquo;{current.question || 'No question text provided.'}&rdquo;
+            </blockquote>
+
+            <div className="qa-stage-asker">
+              <span className="qa-stage-avatar" aria-hidden="true">
+                {initials || '?'}
+              </span>
+              <div>
+                <strong>{name}</strong>
+                {showContact && (current.contact || current.email) ? (
+                  <span>{[current.contact, current.email].filter(Boolean).join(' · ')}</span>
+                ) : (
+                  <span>AWS SCD Ahmedabad 2026</span>
+                )}
+              </div>
+            </div>
+          </motion.div>
+        </AnimatePresence>
+      </div>
+
+      <div className="qa-stage-bottombar">
+        <button
+          type="button"
+          className="qa-stage-nav-btn"
+          disabled={!hasPrev}
+          onClick={goPrev}
+          aria-label="Previous question"
+        >
+          <ArrowLeft size={18} />
+          <span>Previous</span>
+        </button>
+
+        <div className="qa-stage-dots" aria-hidden="true">
+          {items.slice(0, 12).map((item, i) => {
+            const key = getQaItemKey(item);
+            const itemDone = Boolean(key && doneSet.has(key));
+            return (
+              <span
+                key={key || item.rowNumber || i}
+                className={
+                  'qa-stage-dot' +
+                  (i === safeIndex ? ' is-active' : '') +
+                  (itemDone ? ' is-done' : '')
+                }
+              />
+            );
+          })}
+        </div>
+
+        <div className="qa-stage-bottom-right">
+          <button
+            type="button"
+            className={'qa-stage-done-btn' + (isCurrentDone ? ' is-done' : '')}
+            onClick={() => onToggleDone(current)}
+            aria-pressed={isCurrentDone}
+          >
+            <Check size={18} />
+            <span>{isCurrentDone ? 'Done' : 'Mark Done'}</span>
+          </button>
+          <button
+            type="button"
+            className="cta qa-stage-next-btn"
+            disabled={!hasNext}
+            onClick={goNext}
+            aria-label="Next question"
+          >
+            <span>Next Question</span>
+            <ArrowRight size={18} />
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function QuestionsSheetTab({ sheetState, loadingCount, onRefreshCount, showToast }) {
+  const [webhookInput, setWebhookInput] = useState(() => getQaWebhookUrl());
+  const [webhookMsg, setWebhookMsg] = useState({ type: '', text: '' });
+  const [localEntries, setLocalEntries] = useState(() => loadLocalQaSubmissions());
+  const [doneKeys, setDoneKeys] = useState(() => loadDoneQaKeys());
+  const [showScript, setShowScript] = useState(() => !getQaWebhookUrl());
+  const [confirmDeleteKey, setConfirmDeleteKey] = useState(null);
+  const [deletingKey, setDeletingKey] = useState(null);
+  const [deleteError, setDeleteError] = useState('');
+  const [presentIndex, setPresentIndex] = useState(null);
+
+  useEffect(
+    () =>
+      subscribeQaUpdates(() => {
+        setLocalEntries(loadLocalQaSubmissions());
+        setDoneKeys(loadDoneQaKeys());
+      }),
+    []
+  );
+
+  const doneSet = useMemo(() => new Set(doneKeys), [doneKeys]);
+
+  function handleToggleDone(item) {
+    const next = toggleQaDone(item);
+    setDoneKeys(next);
+    const key = getQaItemKey(item);
+    showToast(next.includes(key) ? 'Marked question as done.' : 'Marked question as pending.');
+  }
+
+  function handleClearDone() {
+    setDoneKeys(clearDoneQaKeys());
+    showToast('Cleared done status for all questions.');
+  }
+
+  function handleSaveWebhook(event) {
+    event.preventDefault();
+    setWebhookMsg({ type: '', text: '' });
+    setDeleteError('');
+    try {
+      const saved = saveQaWebhookUrl(webhookInput);
+      setWebhookMsg({
+        type: 'success',
+        text: saved ? 'Apps Script Web App URL saved. Refreshing live count...' : 'Webhook URL cleared.',
+      });
+      showToast(saved ? 'Google Sheet webhook saved.' : 'Webhook cleared.');
+      onRefreshCount();
+    } catch (err) {
+      setWebhookMsg({ type: 'error', text: err?.message || 'Invalid URL.' });
+    }
+  }
+
+  async function copyScript() {
+    try {
+      await navigator.clipboard.writeText(APPS_SCRIPT_CODE);
+      showToast('Apps Script copied to clipboard.');
+    } catch {
+      showToast('Select and copy the script manually.');
+    }
+  }
+
+  async function handleDeleteSheetRow(row, key) {
+    setDeleteError('');
+    setDeletingKey(key);
+    try {
+      await deleteSheetQuestionRow(row);
+      setConfirmDeleteKey(null);
+      showToast('Question deleted from Google Sheet.');
+      await onRefreshCount();
+    } catch (err) {
+      setDeleteError(err?.message || 'Could not delete row from Google Sheet.');
+    } finally {
+      setDeletingKey(null);
+    }
+  }
+
+  function handleDeleteLocal(id) {
+    setDeleteError('');
+    deleteLocalQaSubmission(id);
+    setConfirmDeleteKey(null);
+    showToast('Inquiry removed from browser log.');
+  }
+
+  const sheetRows = Array.isArray(sheetState.rows) ? sheetState.rows : [];
+  const showingSheetRows = sheetRows.length > 0;
+  const visibleRows = showingSheetRows ? sheetRows : localEntries;
+
+  useEffect(() => {
+    if (presentIndex !== null && visibleRows.length === 0) {
+      setPresentIndex(null);
+    } else if (presentIndex !== null && presentIndex >= visibleRows.length) {
+      setPresentIndex(visibleRows.length - 1);
+    }
+  }, [presentIndex, visibleRows.length]);
+
+  return (
+    <div className="admin-section-workspace">
+      <div className="admin-reveal-banner">
+        <div className="admin-reveal-info">
+          <span className="community-icon" aria-hidden="true">
+            <FileSpreadsheet size={21} />
+          </span>
+          <div>
+            <div className="admin-reveal-title-row">
+              <h3>Attendee Questions · Google Sheet</h3>
+              <span className={'community-status ' + (sheetState.synced ? 'is-live' : '')}>
+                <span aria-hidden="true" />
+                {sheetState.synced ? `Live Sheet · ${sheetState.count} rows` : `${sheetState.count} recorded`}
+              </span>
+            </div>
+            <p>
+              Submissions from the website&rsquo;s Ask a Question form (Name, Contact, Email, Question) are sent to your connected Google Sheet.
+            </p>
+            {sheetState.error && <p className="admin-warning-note">{sheetState.error}</p>}
+          </div>
+        </div>
+
+        <div className="admin-sheet-actions">
+          <button type="button" className="cta secondary small" onClick={onRefreshCount} disabled={loadingCount}>
+            <RefreshCw size={15} className={loadingCount ? 'admin-spin' : undefined} />
+            {loadingCount ? 'Checking...' : 'Refresh Count'}
+          </button>
+          <a className="cta small" href={QA_SHEET_URL} target="_blank" rel="noreferrer">
+            Open Google Sheet <ArrowUpRight size={15} />
+          </a>
+        </div>
+      </div>
+
+      <div className="admin-split-grid">
+        <form className="admin-panel-card admin-editor-form" onSubmit={handleSaveWebhook}>
+          <div className="admin-card-head">
+            <h4>Google Sheet Sync (Apps Script)</h4>
+            <button type="button" className="admin-text-btn" onClick={() => setShowScript((v) => !v)}>
+              {showScript ? 'Hide setup guide' : 'Setup guide'}
+            </button>
+          </div>
+
+          <div className="admin-sheet-kpi">
+            <div>
+              <span>Questions in Sheet</span>
+              <strong>{loadingCount ? '...' : sheetState.count}</strong>
+            </div>
+            <span className="admin-muted-meta">
+              Source: {sheetState.source === 'apps-script' ? 'Google Apps Script' : sheetState.source === 'public-csv' ? 'Public Sheet CSV' : 'Browser Log'}
+            </span>
+          </div>
+
+          <div className="admin-field">
+            <label htmlFor="qa-webhook-url">Google Apps Script Web App URL</label>
+            <input
+              id="qa-webhook-url"
+              className="admin-input"
+              type="url"
+              value={webhookInput}
+              onChange={(e) => {
+                setWebhookMsg({ type: '', text: '' });
+                setWebhookInput(e.target.value);
+              }}
+              placeholder="https://script.google.com/macros/s/.../exec"
+            />
+            <span className="admin-hint">
+              Once deployed as a Web App on your Google Sheet, paste the `/exec` URL here (or set `VITE_QA_SHEET_WEBHOOK_URL`).
+            </span>
+          </div>
+
+          {webhookMsg.text && (
+            <p className={'admin-alert ' + (webhookMsg.type === 'error' ? 'is-error' : 'is-success')} role="status">
+              <span>{webhookMsg.text}</span>
+            </p>
+          )}
+
+          <div className="admin-form-actions">
+            <button type="submit" className="cta">
+              <Check size={16} /> Save Webhook URL
+            </button>
+            <a className="cta secondary" href={QA_SHEET_URL} target="_blank" rel="noreferrer">
+              Go to Sheet <ArrowUpRight size={15} />
+            </a>
+          </div>
+
+          {showScript && (
+            <div className="admin-script-guide">
+              <div className="admin-script-guide-head">
+                <strong>Apps Script (supports Add, Count &amp; Delete)</strong>
+                <button type="button" className="cta secondary small" onClick={copyScript}>
+                  <Copy size={13} /> Copy Script
+                </button>
+              </div>
+              <ol className="admin-steps-list">
+                <li>Open your Google Sheet and click <strong>Extensions → Apps Script</strong>.</li>
+                <li>Paste the script below and click <strong>Deploy → New deployment (or Manage deployments → New version) → Web app</strong>.</li>
+                <li>Set <strong>Execute as: Me</strong> and <strong>Who has access: Anyone</strong>, then paste the Web app URL above.</li>
+              </ol>
+              <pre className="admin-code-box"><code>{APPS_SCRIPT_CODE}</code></pre>
+            </div>
+          )}
+        </form>
+
+        <div className="admin-panel-card admin-items-list-card">
+          <div className="admin-card-head">
+            <h4>
+              {showingSheetRows ? `Sheet Questions (${sheetRows.length})` : `Recent Inquiries (${localEntries.length})`}
+            </h4>
+            <div className="flex items-center gap-3">
+              {doneKeys.length > 0 && (
+                <button type="button" className="admin-text-btn" onClick={handleClearDone}>
+                  Reset done
+                </button>
+              )}
+              <a className="admin-text-btn" href={QA_SHEET_URL} target="_blank" rel="noreferrer">
+                View full sheet ↗
+              </a>
+            </div>
+          </div>
+
+          {showingSheetRows && sheetState.synced && !sheetState.supportsRemoteDelete && (
+            <p className="admin-warning-note" style={{ marginTop: 12 }}>
+              Re-deploy the updated Apps Script on the left (<strong>Manage deployments → New version</strong>) to enable deleting rows directly in Google Sheet.
+            </p>
+          )}
+
+          {deleteError && (
+            <p className="admin-alert is-error" role="alert" style={{ marginTop: 12 }}>
+              <span>{deleteError}</span>
+            </p>
+          )}
+
+          {visibleRows.length === 0 ? (
+            <div className="admin-empty-state">
+              <HelpCircle size={28} aria-hidden="true" />
+              <p>{sheetState.synced ? 'No questions in the Google Sheet yet.' : 'No submissions recorded yet.'}</p>
+              <span>
+                Use <strong>Open Google Sheet</strong> above to view all attendee questions stored directly in your spreadsheet.
+              </span>
+            </div>
+          ) : showingSheetRows ? (
+            <ul className="admin-item-list">
+              {sheetRows.map((row, idx) => {
+                const rowKey = `sheet-${row.rowNumber}`;
+                const isBusy = deletingKey === rowKey;
+                const isDone = doneSet.has(getQaItemKey(row));
+                return (
+                  <li
+                    key={rowKey}
+                    className={'admin-item-row is-clickable' + (isDone ? ' is-done' : '')}
+                    onClick={(e) => {
+                      if (!e.target.closest('.admin-item-actions')) setPresentIndex(idx);
+                    }}
+                  >
+                    <div className="admin-item-body">
+                      <div className="admin-item-title-line">
+                        <strong>{row.name || 'Attendee'}</strong>
+                        <span className="admin-pill is-published">Row #{row.rowNumber}</span>
+                        {isDone && (
+                          <span className="admin-pill is-done">
+                            <Check size={11} /> Done
+                          </span>
+                        )}
+                      </div>
+                      <p>{[row.contact, row.email].filter(Boolean).join(' · ')}</p>
+                      <p>{row.question}</p>
+                    </div>
+                    <div className="admin-item-actions">
+                      <button
+                        type="button"
+                        className={'admin-icon-btn' + (isDone ? ' is-done-toggle' : '')}
+                        aria-label={isDone ? 'Unmark done' : 'Mark as done'}
+                        title={isDone ? 'Unmark done' : 'Mark as done'}
+                        onClick={() => handleToggleDone(row)}
+                      >
+                        <Check size={15} />
+                      </button>
+                      <button
+                        type="button"
+                        className="admin-icon-btn"
+                        aria-label={`Present question from ${row.name || 'attendee'} full screen`}
+                        title="Present on screen"
+                        onClick={() => setPresentIndex(idx)}
+                      >
+                        <Maximize2 size={15} />
+                      </button>
+                      {confirmDeleteKey === rowKey ? (
+                        <button
+                          type="button"
+                          className="admin-confirm-del"
+                          disabled={isBusy}
+                          onClick={() => handleDeleteSheetRow(row, rowKey)}
+                        >
+                          {isBusy ? 'Deleting...' : 'Confirm'}
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          className="admin-icon-btn is-danger"
+                          aria-label={`Delete question from ${row.name || 'attendee'}`}
+                          title="Delete from Google Sheet"
+                          disabled={isBusy}
+                          onClick={() => {
+                            setDeleteError('');
+                            setConfirmDeleteKey(rowKey);
+                          }}
+                        >
+                          <Trash2 size={15} />
+                        </button>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <ul className="admin-item-list">
+              {localEntries.map((item, idx) => {
+                const rowKey = `local-${item.id}`;
+                const isDone = doneSet.has(getQaItemKey(item));
+                return (
+                  <li
+                    key={item.id}
+                    className={'admin-item-row is-clickable' + (isDone ? ' is-done' : '')}
+                    onClick={(e) => {
+                      if (!e.target.closest('.admin-item-actions')) setPresentIndex(idx);
+                    }}
+                  >
+                    <div className="admin-item-body">
+                      <div className="admin-item-title-line">
+                        <strong>{item.name}</strong>
+                        <span className={'admin-pill ' + (item.syncedToSheet ? 'is-published' : 'is-draft')}>
+                          {item.syncedToSheet ? 'Sent to Sheet' : 'Saved locally'}
+                        </span>
+                        {isDone && (
+                          <span className="admin-pill is-done">
+                            <Check size={11} /> Done
+                          </span>
+                        )}
+                      </div>
+                      <p>{[item.contact, item.email].filter(Boolean).join(' · ')}</p>
+                      <p>{item.question}</p>
+                    </div>
+                    <div className="admin-item-actions">
+                      <button
+                        type="button"
+                        className={'admin-icon-btn' + (isDone ? ' is-done-toggle' : '')}
+                        aria-label={isDone ? 'Unmark done' : 'Mark as done'}
+                        title={isDone ? 'Unmark done' : 'Mark as done'}
+                        onClick={() => handleToggleDone(item)}
+                      >
+                        <Check size={15} />
+                      </button>
+                      <button
+                        type="button"
+                        className="admin-icon-btn"
+                        aria-label={`Present inquiry from ${item.name} full screen`}
+                        title="Present on screen"
+                        onClick={() => setPresentIndex(idx)}
+                      >
+                        <Maximize2 size={15} />
+                      </button>
+                      {confirmDeleteKey === rowKey ? (
+                        <button
+                          type="button"
+                          className="admin-confirm-del"
+                          onClick={() => handleDeleteLocal(item.id)}
+                        >
+                          Confirm
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          className="admin-icon-btn is-danger"
+                          aria-label={`Delete inquiry from ${item.name}`}
+                          title="Delete inquiry"
+                          onClick={() => {
+                            setDeleteError('');
+                            setConfirmDeleteKey(rowKey);
+                          }}
+                        >
+                          <Trash2 size={15} />
+                        </button>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+      </div>
+
+      <QuestionStageModal
+        items={visibleRows}
+        index={presentIndex}
+        doneSet={doneSet}
+        onToggleDone={handleToggleDone}
+        onChangeIndex={setPresentIndex}
+        onClose={() => setPresentIndex(null)}
+      />
+    </div>
+  );
+}
+
 export function AdminPanel({ enabled }) {
   const [session, setSession] = useState(() => getAdminSession());
   const [content, setContent] = useState(() => loadSiteContent());
   const [activeTab, setActiveTab] = useState('speakers');
   const [toast, setToast] = useState('');
+  const [sheetState, setSheetState] = useState({
+    count: 0,
+    rows: [],
+    supportsRemoteDelete: false,
+    source: 'local',
+    synced: false,
+    error: '',
+  });
+  const [loadingSheet, setLoadingSheet] = useState(false);
   const toastTimer = useRef(null);
+
+  async function refreshSheetCount() {
+    setLoadingSheet(true);
+    try {
+      const result = await fetchSheetQuestionCount();
+      setSheetState(result);
+    } finally {
+      setLoadingSheet(false);
+    }
+  }
 
   useEffect(() => {
     document.title = 'Admin Dashboard · AWS Student Community Day 2026';
@@ -1221,6 +1795,14 @@ export function AdminPanel({ enabled }) {
     const unsubscribe = subscribeSiteContent(setContent);
     return unsubscribe;
   }, []);
+
+  useEffect(() => {
+    if (!session) return;
+    refreshSheetCount();
+    return subscribeQaUpdates(() => {
+      refreshSheetCount();
+    });
+  }, [session]);
 
   useEffect(() => () => window.clearTimeout(toastTimer.current), []);
 
@@ -1257,12 +1839,16 @@ export function AdminPanel({ enabled }) {
     () =>
       SECTION_KEYS.map((key) => {
         const section = content[key];
+        const readyCount = Array.isArray(section?.items)
+          ? section.items.filter((entry) => entry.published !== false).length
+          : 0;
         const published = getPublishedItems(section).length;
         return {
           key,
           label: SECTION_META[key].label,
           revealed: Boolean(section?.revealed),
           total: section?.items?.length || 0,
+          readyCount,
           published,
           isLive: Boolean(section?.revealed && published > 0),
         };
@@ -1306,7 +1892,7 @@ export function AdminPanel({ enabled }) {
                 </div>
                 <div className="admin-hero-actions">
                   <span className={'community-status ' + (liveSectionsCount > 0 ? 'is-live' : '')}>
-                    <span aria-hidden="true" /> {liveSectionsCount} / 5 sections live
+                    <span aria-hidden="true" /> {liveSectionsCount} / 3 sections live
                   </span>
                   <a className="cta secondary small" href="/" target="_blank" rel="noreferrer">
                     Preview Live Site <ArrowUpRight size={15} />
@@ -1335,11 +1921,31 @@ export function AdminPanel({ enabled }) {
                       </div>
                       <span className="admin-overview-title">{item.label}</span>
                       <span className="admin-overview-count">
-                        {item.total} {item.total === 1 ? 'entry' : 'entries'} · {item.published} published
+                        {item.total} {item.total === 1 ? 'entry' : 'entries'} · {item.readyCount} ready
                       </span>
                     </button>
                   );
                 })}
+
+                <button
+                  type="button"
+                  className={'admin-overview-card' + (activeTab === 'questions' ? ' is-active' : '')}
+                  onClick={() => setActiveTab('questions')}
+                >
+                  <div className="admin-overview-head">
+                    <span className="admin-overview-icon" aria-hidden="true">
+                      <FileSpreadsheet size={17} />
+                    </span>
+                    <span className="community-status is-live">
+                      <span aria-hidden="true" />
+                      Form Live
+                    </span>
+                  </div>
+                  <span className="admin-overview-title">Questions (Sheet)</span>
+                  <span className="admin-overview-count">
+                    {loadingSheet ? 'Checking...' : `${sheetState.count} ${sheetState.count === 1 ? 'inquiry' : 'inquiries'} in sheet`}
+                  </span>
+                </button>
               </div>
             </div>
           </section>
@@ -1368,6 +1974,17 @@ export function AdminPanel({ enabled }) {
                 <button
                   type="button"
                   role="tab"
+                  aria-selected={activeTab === 'questions'}
+                  className={'admin-tab-btn' + (activeTab === 'questions' ? ' is-active' : '')}
+                  onClick={() => setActiveTab('questions')}
+                >
+                  <FileSpreadsheet size={15} aria-hidden="true" />
+                  <span>Questions (Sheet)</span>
+                  <span className="admin-tab-count">{sheetState.count}</span>
+                </button>
+                <button
+                  type="button"
+                  role="tab"
                   aria-selected={activeTab === 'security'}
                   className={'admin-tab-btn' + (activeTab === 'security' ? ' is-active' : '')}
                   onClick={() => setActiveTab('security')}
@@ -1383,6 +2000,13 @@ export function AdminPanel({ enabled }) {
                   session={session}
                   onReplaceContent={handleReplaceContent}
                   onSessionUpdate={setSession}
+                  showToast={showToast}
+                />
+              ) : activeTab === 'questions' ? (
+                <QuestionsSheetTab
+                  sheetState={sheetState}
+                  loadingCount={loadingSheet}
+                  onRefreshCount={refreshSheetCount}
                   showToast={showToast}
                 />
               ) : (

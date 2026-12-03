@@ -3,15 +3,15 @@ import defaultContent from './site-content.json';
 export const CONTENT_STORAGE_KEY = 'aws_scd_2026_content_v1';
 const CONTENT_EVENT = 'scd-content-updated';
 
-export const SECTION_KEYS = ['speakers', 'sponsors', 'community', 'volunteers', 'qa'];
+export const SECTION_KEYS = ['speakers', 'sponsors', 'community'];
 
 export const SECTION_META = {
   speakers: {
     key: 'speakers',
     label: 'Speakers',
     singular: 'Speaker',
-    mainTitle: 'Speakers revealing soon',
-    description: 'Manage keynote and track speakers shown in the Schedule section.',
+    mainTitle: 'Speakers',
+    description: 'Manage keynote and track speakers shown in the Speakers section.',
   },
   sponsors: {
     key: 'sponsors',
@@ -26,20 +26,6 @@ export const SECTION_META = {
     singular: 'Community Partner',
     mainTitle: 'Community partners',
     description: 'Manage AWS user groups, student clubs, and partner communities.',
-  },
-  volunteers: {
-    key: 'volunteers',
-    label: 'Volunteers',
-    singular: 'Volunteer',
-    mainTitle: 'Volunteers',
-    description: 'Manage student organizers and volunteer team members.',
-  },
-  qa: {
-    key: 'qa',
-    label: 'More Questions & Answers',
-    singular: 'Q&A Entry',
-    mainTitle: 'More questions, more answers',
-    description: 'Manage extra attendee questions and answers in the Q&A section.',
   },
 };
 

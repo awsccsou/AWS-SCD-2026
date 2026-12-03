@@ -12,13 +12,5 @@
   "community": {
     "revealed": false,
     "items": []
-  },
-  "volunteers": {
-    "revealed": false,
-    "items": []
-  },
-  "qa": {
-    "revealed": false,
-    "items": []
   }
 }

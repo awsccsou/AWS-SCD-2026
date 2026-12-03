@@ -1,0 +1,124 @@
+.flip-card {
+  --fc-w: 300px;
+  --fc-h: 390px;
+  --fc-radius: 18px;
+  --fc-bg: #082235;
+  --fc-ink: #fff1cf;
+  --fc-shadow: #020b12;
+  --fc-shadow-o: 0.45;
+  --fc-glare: 0.2;
+
+  position: relative;
+  display: block;
+  width: var(--fc-w);
+  max-width: 100%;
+  height: var(--fc-h);
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: pan-y;
+  outline: none;
+}
+
+.flip-card[data-draggable] {
+  cursor: grab;
+}
+
+.flip-card[data-dragging] {
+  cursor: grabbing;
+}
+
+.flip-card[data-disabled] {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.flip-card:focus-visible {
+  outline: none;
+}
+
+.flip-card:focus-visible .flip-card__rotor {
+  outline: 3px solid var(--orange);
+  outline-offset: 4px;
+}
+
+.flip-card__shadow {
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  bottom: -14px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--fc-shadow);
+  opacity: var(--fc-shadow-o);
+  filter: blur(14px);
+  pointer-events: none;
+  transform-origin: center;
+}
+
+.flip-card__rotor {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--fc-radius);
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.flip-card__face {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--fc-radius);
+  background: var(--fc-bg);
+  color: var(--fc-ink);
+  overflow: hidden;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.flip-card__face--back {
+  transform: rotateY(180deg);
+}
+
+.flip-card[data-axis="x"] .flip-card__face--back {
+  transform: rotateX(180deg);
+}
+
+.flip-card__glare {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  opacity: calc(var(--fc-sheen, 0) * var(--fc-glare));
+  background: radial-gradient(
+    circle 260px at var(--fc-gx, 50%) var(--fc-gy, 50%),
+    rgba(255, 241, 207, 0.9),
+    rgba(247, 148, 29, 0.25) 38%,
+    transparent 72%
+  );
+  mix-blend-mode: screen;
+}
+
+/* Reduced motion crossfade fallback */
+.flip-card[data-fade] .flip-card__rotor {
+  transform: none;
+}
+
+.flip-card[data-fade] .flip-card__face {
+  transition: opacity 0.2s ease;
+}
+
+.flip-card[data-fade="front"] .flip-card__face--front {
+  opacity: 1;
+}
+
+.flip-card[data-fade="front"] .flip-card__face--back,
+.flip-card[data-fade="back"] .flip-card__face--front {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.flip-card[data-fade="back"] .flip-card__face--back {
+  opacity: 1;
+  transform: none;
+}
