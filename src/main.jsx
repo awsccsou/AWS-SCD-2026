@@ -828,7 +828,9 @@ function BadgeCreator({ enabled }) {
   const [name, setName] = useState('');
   const [error, setError] = useState('');
   const [downloaded, setDownloaded] = useState(false);
+  const [shareMessage, setShareMessage] = useState('');
   const photoUrlRef = useRef('');
+  const downloadedKeyRef = useRef('');
   useEffect(() => () => { if (photoUrlRef.current) URL.revokeObjectURL(photoUrlRef.current); }, []);
 
   function choosePhoto(event) {
@@ -836,6 +838,8 @@ function BadgeCreator({ enabled }) {
     if (!file) return;
     setError('');
     setDownloaded(false);
+    setShareMessage('');
+    downloadedKeyRef.current = '';
     if (!file.type.startsWith('image/')) {
       setError('Please choose an image file for your badge.');
       event.target.value = '';
@@ -848,83 +852,177 @@ function BadgeCreator({ enabled }) {
     event.target.value = '';
   }
 
+  async function renderBadgeBlob() {
+    const userImage = new Image();
+    userImage.src = photoUrl;
+    const bgImage = new Image();
+    bgImage.src = '/assets/badge-bg-2026.jpg';
+    await Promise.all([userImage.decode(), bgImage.decode()]);
+    const canvas = document.createElement('canvas');
+    canvas.width = 1200;
+    canvas.height = 1500;
+    const context = canvas.getContext('2d');
+    if (!context) throw new Error('Canvas is unavailable.');
+
+    context.drawImage(bgImage, 0, 0, canvas.width, canvas.height);
+
+    const sx = canvas.width / 761;
+    const sy = canvas.height / 952;
+    const isVolunteer = badgeType === 'volunteer';
+    const ringColor = isVolunteer ? '#0f3754' : '#f7941d';
+
+    const cx = 600;
+    const cy = 615;
+    const radius = 180;
+
+    context.save();
+    context.shadowColor = 'rgba(15, 55, 84, 0.2)';
+    context.shadowBlur = 28;
+    context.shadowOffsetY = 10;
+    context.beginPath();
+    context.arc(cx, cy, radius + 10, 0, Math.PI * 2);
+    context.fillStyle = '#ffffff';
+    context.fill();
+    context.restore();
+
+    context.save();
+    context.beginPath();
+    context.arc(cx, cy, radius, 0, Math.PI * 2);
+    context.clip();
+    const scale = Math.max((radius * 2) / userImage.width, (radius * 2) / userImage.height);
+    const drawW = userImage.width * scale;
+    const drawH = userImage.height * scale;
+    context.drawImage(userImage, cx - drawW / 2, cy - drawH / 2, drawW, drawH);
+    context.restore();
+
+    context.beginPath();
+    context.arc(cx, cy, radius + 6, 0, Math.PI * 2);
+    context.lineWidth = 6;
+    context.strokeStyle = ringColor;
+    context.stroke();
+
+    const trimmedName = name.trim();
+    let nameSize = 54;
+    context.font = `800 ${nameSize}px Manrope, sans-serif`;
+    while (context.measureText(trimmedName).width > 960 && nameSize > 28) {
+      nameSize -= 2;
+      context.font = `800 ${nameSize}px Manrope, sans-serif`;
+    }
+    context.save();
+    context.textAlign = 'center';
+    context.textBaseline = 'middle';
+    context.shadowColor = 'rgba(255, 255, 255, 0.92)';
+    context.shadowBlur = 14;
+    context.fillStyle = '#0f3754';
+    context.fillText(trimmedName, cx, 874);
+    context.restore();
+
+    if (isVolunteer) {
+      const drawPoly = (pts, fill) => {
+        context.beginPath();
+        context.moveTo(pts[0][0] * sx, pts[0][1] * sy);
+        for (let i = 1; i < pts.length; i += 1) {
+          context.lineTo(pts[i][0] * sx, pts[i][1] * sy);
+        }
+        context.closePath();
+        context.fillStyle = fill;
+        context.fill();
+      };
+      drawPoly([[135, 624], [235, 624], [235, 697], [135, 697], [162, 660.5]], '#0f3754');
+      drawPoly([[626, 624], [526, 624], [526, 697], [626, 697], [599, 660.5]], '#0f3754');
+      drawPoly([[194, 674], [235, 674], [235, 697]], '#071e30');
+      drawPoly([[567, 674], [526, 674], [526, 697]], '#071e30');
+      context.fillStyle = '#0f3754';
+      context.fillRect(194 * sx, 604 * sy, 373 * sx, 70 * sy);
+
+      context.save();
+      context.textAlign = 'center';
+      context.textBaseline = 'middle';
+      context.fillStyle = '#ffffff';
+      context.font = `600 ${Math.round(33 * sy)}px Georgia, "Times New Roman", serif`;
+      context.fillText('I am Volunteering', 380.5 * sx, 640 * sy);
+      context.restore();
+    }
+
+    return new Promise((resolve, reject) => canvas.toBlob(result => result ? resolve(result) : reject(new Error('Badge image export failed.')), 'image/png'));
+  }
+
+  function triggerBadgeDownload(blob) {
+    const downloadUrl = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = downloadUrl;
+    link.download = `aws-student-community-day-${badgeType}-badge.png`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
+    downloadedKeyRef.current = `${badgeType}|${photoUrl}|${name.trim()}`;
+    setDownloaded(true);
+  }
+
   async function downloadBadge() {
     if (!photoUrl || !name.trim()) {
       setError('Upload a photo and add your name before downloading.');
       return;
     }
     setError('');
-    const image = new Image();
-    image.src = photoUrl;
+    setShareMessage('');
     try {
-      await image.decode();
-      const canvas = document.createElement('canvas');
-      canvas.width = 1200;
-      canvas.height = 1500;
-      const context = canvas.getContext('2d');
-      if (!context) throw new Error('Canvas is unavailable.');
-      const accent = badgeType === 'volunteer' ? '#91b8c8' : '#f7941d';
-      context.fillStyle = '#fff1cf';
-      context.fillRect(0, 0, canvas.width, canvas.height);
-      context.fillStyle = '#0b2c43';
-      context.fillRect(44, 44, 1112, 1412);
-      context.fillStyle = accent;
-      context.fillRect(44, 44, 1112, 20);
-      context.textAlign = 'center';
-      context.fillStyle = '#f7941d';
-      context.font = '800 44px Manrope, sans-serif';
-      context.fillText('AWS STUDENT COMMUNITY DAY', 600, 180);
-      context.fillStyle = '#fff8e7';
-      context.font = '700 36px Manrope, sans-serif';
-      context.fillText('AHMEDABAD · 2026', 600, 238);
-      context.fillStyle = accent;
-      context.beginPath();
-      context.roundRect(330, 285, 540, 76, 38);
-      context.fill();
-      context.fillStyle = '#0b2c43';
-      context.font = '800 32px Manrope, sans-serif';
-      context.fillText(badgeType.toUpperCase(), 600, 334);
-      context.save();
-      context.beginPath();
-      context.arc(600, 650, 255, 0, Math.PI * 2);
-      context.clip();
-      const scale = Math.max(510 / image.width, 510 / image.height);
-      const width = image.width * scale;
-      const height = image.height * scale;
-      context.drawImage(image, 600 - width / 2, 650 - height / 2, width, height);
-      context.restore();
-      context.beginPath();
-      context.arc(600, 650, 258, 0, Math.PI * 2);
-      context.lineWidth = 12;
-      context.strokeStyle = accent;
-      context.stroke();
-      context.fillStyle = '#c5d5dd';
-      context.font = '700 24px Manrope, sans-serif';
-      context.fillText('THIS BADGE BELONGS TO', 600, 1000);
-      let nameSize = 88;
-      context.font = `800 ${nameSize}px Manrope, sans-serif`;
-      while (context.measureText(name.trim()).width > 1020 && nameSize > 40) {
-        nameSize -= 2;
-        context.font = `800 ${nameSize}px Manrope, sans-serif`;
-      }
-      context.fillStyle = '#fff8e7';
-      context.fillText(name.trim(), 600, 1110);
-      context.fillStyle = accent;
-      context.fillRect(165, 1190, 870, 3);
-      context.fillStyle = '#fff8e7';
-      context.font = '700 30px Manrope, sans-serif';
-      context.fillText('12 DECEMBER 2026  ·  AHMEDABAD', 600, 1270);
-      const blob = await new Promise((resolve, reject) => canvas.toBlob(result => result ? resolve(result) : reject(new Error('Badge image export failed.')), 'image/png'));
-      const downloadUrl = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = downloadUrl;
-      link.download = `aws-student-community-day-${badgeType}-badge.png`;
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
-      setDownloaded(true);
+      const blob = await renderBadgeBlob();
+      triggerBadgeDownload(blob);
     } catch {
       setError('Your badge could not be created. Please try a different photo.');
     }
+  }
+
+  async function shareBadge(platform) {
+    if (!photoUrl || !name.trim()) {
+      setError('Upload a photo and add your name before sharing.');
+      return;
+    }
+    setError('');
+    const roleLabel = badgeType === 'volunteer' ? 'volunteering at' : 'attending';
+    const caption = `Excited to share that I am ${roleLabel} AWS Student Community Day Ahmedabad 2026 on 12 December 2026 at Silver Oak University! #AWSStudentCommunityDay #AWSSCD #Ahmedabad #AWS`;
+    const eventUrl = window.location.origin;
+
+    const shareUrls = {
+      linkedin: `https://www.linkedin.com/feed/?shareActive=true&text=${encodeURIComponent(`${caption}\n${eventUrl}`)}`,
+      x: `https://x.com/intent/tweet?text=${encodeURIComponent(caption)}&url=${encodeURIComponent(eventUrl)}`,
+      instagram: 'https://www.instagram.com/',
+    };
+
+    try { navigator.clipboard?.writeText(caption); } catch {}
+
+    const badgeKey = `${badgeType}|${photoUrl}|${name.trim()}`;
+    const isAlreadyDownloaded = downloadedKeyRef.current === badgeKey;
+
+    if (platform === 'instagram' && typeof navigator !== 'undefined' && navigator.canShare) {
+      try {
+        const blob = await renderBadgeBlob();
+        const file = new File([blob], `aws-student-community-day-${badgeType}-badge.png`, { type: 'image/png' });
+        if (navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], title: 'AWS Student Community Day Ahmedabad 2026 Badge', text: caption });
+          setShareMessage('Shared badge via device share sheet.');
+          return;
+        }
+      } catch (err) {
+        if (err?.name === 'AbortError') return;
+      }
+    }
+
+    // Open target platform synchronously in the user click gesture so browsers don't block the tab
+    window.open(shareUrls[platform], '_blank', 'noopener,noreferrer');
+
+    if (!isAlreadyDownloaded) {
+      try {
+        const blob = await renderBadgeBlob();
+        triggerBadgeDownload(blob);
+      } catch {
+        setError('Your badge could not be created. Please try a different photo.');
+        return;
+      }
+    }
+
+    const platformNames = { linkedin: 'LinkedIn', x: 'X', instagram: 'Instagram' };
+    setShareMessage(`Badge PNG ready & caption copied — attach your badge image on ${platformNames[platform]}.`);
   }
 
   return <section id="create-badge" className="badge-section">
@@ -936,7 +1034,7 @@ function BadgeCreator({ enabled }) {
             <legend>Choose your badge</legend>
             <div className="badge-type-options" role="radiogroup" aria-label="Badge type">
               {['attendee', 'volunteer'].map(type => <label key={type} className={'badge-type-option' + (badgeType === type ? ' is-selected' : '')}>
-                <input type="radio" name="badge-type" value={type} checked={badgeType === type} onChange={() => { setBadgeType(type); setDownloaded(false); }} />
+                <input type="radio" name="badge-type" value={type} checked={badgeType === type} onChange={() => { setBadgeType(type); setDownloaded(false); setShareMessage(''); }} />
                 <span>{type === 'attendee' ? 'Attendee' : 'Volunteer'}</span>
               </label>)}
             </div>
@@ -957,30 +1055,50 @@ function BadgeCreator({ enabled }) {
             <div className="badge-step-content">
               <label htmlFor="badge-name">Add your name</label>
               <p>It will appear on your event badge.</p>
-              <input id="badge-name" className="badge-name-input" type="text" value={name} onChange={event => { setName(event.target.value); setError(''); setDownloaded(false); }} placeholder="Your name" maxLength={40} autoComplete="name" />
+              <input id="badge-name" className="badge-name-input" type="text" value={name} onChange={event => { setName(event.target.value); setError(''); setDownloaded(false); setShareMessage(''); }} placeholder="Your name" maxLength={40} autoComplete="name" />
             </div>
           </div>
           <div className="badge-step">
             <span className="badge-step-number">03</span>
             <div className="badge-step-content">
               <h3>Download your badge</h3>
-              <p>Badge generation is temporarily paused — new templates coming soon.</p>
-              <button type="button" className="cta" disabled aria-disabled="true"><Download size={17} />Coming soon</button>
+              <p>Save your personalized {badgeType} badge as a high-res PNG or share it on social media.</p>
+              <div className="badge-actions">
+                <button type="button" className="cta" onClick={downloadBadge}><Download size={17} />Download badge</button>
+                <div className="badge-share-group" role="group" aria-label="Share badge on social media">
+                  <button type="button" className="badge-share-btn badge-share-linkedin" onClick={() => shareBadge('linkedin')} aria-label="Share badge on LinkedIn" title="Share on LinkedIn">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z" /><rect width="4" height="12" x="2" y="9" /><circle cx="4" cy="4" r="2" /></svg>
+                  </button>
+                  <button type="button" className="badge-share-btn badge-share-x" onClick={() => shareBadge('x')} aria-label="Share badge on X" title="Share on X">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" /></svg>
+                  </button>
+                  <button type="button" className="badge-share-btn badge-share-instagram" onClick={() => shareBadge('instagram')} aria-label="Share badge on Instagram" title="Share on Instagram">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect width="20" height="20" x="2" y="2" rx="5" ry="5" /><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" /><line x1="17.5" x2="17.51" y1="6.5" y2="6.5" /></svg>
+                  </button>
+                </div>
+              </div>
+              {(shareMessage || downloaded) && <p className="badge-message">{shareMessage || 'Badge downloaded.'}</p>}
               {error && <p className="badge-message badge-error" role="alert">{error}</p>}
             </div>
           </div>
         </div>
         <Reveal enabled={enabled} className="badge-preview-wrap">
           <div className={'badge-preview badge-preview-' + badgeType} aria-label={'Live ' + badgeType + ' badge preview'}>
-            <div className="badge-preview-header"><strong>AWS</strong><span>STUDENT COMMUNITY DAY</span></div>
-            <p className="badge-preview-location">AHMEDABAD · 2026</p>
-            <span className="badge-preview-type">{badgeType}</span>
-            <div className="badge-preview-photo">{photoUrl ? <img src={photoUrl} alt="Badge photo preview" /> : <ImagePlus size={38} aria-hidden="true" />}</div>
-            <p className="badge-preview-label">THIS BADGE BELONGS TO</p>
+            <img className="badge-preview-bg" src="/assets/badge-bg-2026.jpg" alt="" aria-hidden="true" />
+            <div className="badge-preview-photo">{photoUrl ? <img src={photoUrl} alt="Badge photo preview" /> : <ImagePlus size={36} aria-hidden="true" />}</div>
             <p className="badge-preview-name">{name.trim() || 'Your name here'}</p>
-            <div className="badge-preview-footer">12 DECEMBER 2026 <span>·</span> AHMEDABAD</div>
+            {badgeType === 'volunteer' && (
+              <svg className="badge-preview-ribbon-svg" viewBox="0 0 761 952" aria-hidden="true">
+                <polygon points="135,624 235,624 235,697 135,697 162,660.5" fill="#0f3754" />
+                <polygon points="626,624 526,624 526,697 626,697 599,660.5" fill="#0f3754" />
+                <polygon points="194,674 235,674 235,697" fill="#071e30" />
+                <polygon points="567,674 526,674 526,697" fill="#071e30" />
+                <rect x="194" y="604" width="373" height="70" fill="#0f3754" />
+                <text x="380.5" y="649" textAnchor="middle" fill="#ffffff" fontFamily="Georgia, 'Times New Roman', serif" fontSize="33" fontWeight="600">I am Volunteering</text>
+              </svg>
+            )}
           </div>
-          <p className="badge-preview-caption">Your badge preview</p>
+          <p className="badge-preview-caption">Your {badgeType} badge preview</p>
         </Reveal>
       </div>
     </div>
