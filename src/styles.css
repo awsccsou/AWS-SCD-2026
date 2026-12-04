@@ -892,11 +892,9 @@ button:disabled {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: url('/assets/event-title.png') center 32% / min(84vw, 1000px) auto no-repeat;
-  opacity: .4;
-  filter: invert(1) brightness(1.15);
-  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 72%, transparent 98%);
-  mask-image: linear-gradient(to bottom, #000 0%, #000 72%, transparent 98%);
+  background: url('/assets/event-title-2026.png') center / min(94vw, 1320px) auto no-repeat;
+  opacity: .24;
+  mix-blend-mode: multiply;
 }
 
 .countdown:fullscreen .countdown-inner {

@@ -12,7 +12,8 @@ import { ScdBot } from './ScdBot';
 import './styles.css';
 
 const AdminPanel = lazy(() => import('./AdminPanel').then((mod) => ({ default: mod.AdminPanel })));
-const isAdminPath = () => window.location.pathname.replace(/\/+$/, '').toLowerCase() === '/admin';
+const adminRoutePath = ('/' + (import.meta.env.VITE_ADMIN_PATH || 'adscd')).replace(/\/+/g, '/').replace(/\/+$/, '').toLowerCase();
+const isAdminPath = () => window.location.pathname.replace(/\/+$/, '').toLowerCase() === adminRoutePath;
 
 const navigation = [['the-day', 'The Experience'], ['tracks', 'Tracks'], ['lineup', 'Schedule'], ['speakers', 'Speakers'], ['sponsors', 'Sponsors'], ['community', 'Community Partners'], ['glimpses', 'Glimpses'], ['create-badge', 'Get Badge'], ['venue', 'Venue']];
 const headerNavigation = navigation;
@@ -1347,7 +1348,14 @@ function App() {
     document.documentElement.dataset.motion = enabled ? 'on' : 'off';
   }, [enabled]);
   useEffect(() => {
-    const syncRoute = () => setAdminView(isAdminPath());
+    const syncRoute = () => {
+      const isAdscd = isAdminPath();
+      if (!isAdscd && window.location.pathname !== '/') {
+        window.history.replaceState(null, '', '/' + window.location.search + window.location.hash);
+      }
+      setAdminView(isAdscd);
+    };
+    syncRoute();
     window.addEventListener('popstate', syncRoute);
     return () => window.removeEventListener('popstate', syncRoute);
   }, []);
