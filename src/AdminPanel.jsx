@@ -85,10 +85,10 @@ const SECTION_ICONS = {
 const SCHEDULE_PARTS = [
   { key: 'morning', label: 'Morning Part', short: 'Morning', abbr: 'AM' },
   { key: 'afternoon', label: 'Afternoon Part', short: 'Afternoon', abbr: 'PM' },
-  { key: 'evening', label: 'Evening Part', short: 'Evening', abbr: 'PM' },
 ];
 
-const getSchedulePart = (part) => SCHEDULE_PARTS.find((entry) => entry.key === part) || SCHEDULE_PARTS[0];
+const getSchedulePart = (part) =>
+  part === 'afternoon' || part === 'evening' ? SCHEDULE_PARTS[1] : SCHEDULE_PARTS[0];
 
 const EMPTY_FORMS = {
   schedule: {

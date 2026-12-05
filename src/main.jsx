@@ -446,8 +446,7 @@ function Schedule({ enabled, section }) {
   const publishedSessions = getPublishedItems(section);
   const scheduleParts = [
     ['Morning', publishedSessions.filter(item => item.part !== 'afternoon' && item.part !== 'evening')],
-    ['Afternoon', publishedSessions.filter(item => item.part === 'afternoon')],
-    ['Evening', publishedSessions.filter(item => item.part === 'evening')],
+    ['Afternoon', publishedSessions.filter(item => item.part === 'afternoon' || item.part === 'evening')],
   ].filter(([, items]) => items.length > 0);
 
   return <section className="schedule-section" id="lineup"><ScrollAccent enabled={enabled} dark />
@@ -470,7 +469,7 @@ function Schedule({ enabled, section }) {
           {scheduleParts.map(([partTitle, partItems]) => (
             <TimelineRow key={partTitle} title={partTitle} items={partItems} enabled={enabled} />
           ))}
-          <p className="schedule-note">All times are in IST. Some afternoon and evening activities overlap.</p>
+          <p className="schedule-note">All times are in IST. Some afternoon activities overlap.</p>
         </>
       )}
     </div>

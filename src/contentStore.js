@@ -11,7 +11,7 @@ export const SECTION_META = {
     label: 'Event Schedule',
     singular: 'Session',
     mainTitle: 'Event schedule',
-    description: 'Manage Morning, Afternoon, and Evening sessions shown in the Event Schedule section.',
+    description: 'Manage Morning and Afternoon sessions shown in the Event Schedule section.',
   },
   speakers: {
     key: 'speakers',

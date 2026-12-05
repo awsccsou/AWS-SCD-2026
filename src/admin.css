@@ -894,7 +894,7 @@
 
 .admin-part-toggle {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 }
 
@@ -957,12 +957,6 @@
 }
 
 .admin-pill.is-afternoon {
-  background: #fbe8c8;
-  color: #8c450d;
-  border: 1px solid #d77f2855;
-}
-
-.admin-pill.is-evening {
   background: #e6eff5;
   color: #0b2c43;
   border: 1px solid #0b2c4329;
