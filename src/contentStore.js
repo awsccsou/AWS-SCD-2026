@@ -3,9 +3,16 @@ import defaultContent from './site-content.json';
 export const CONTENT_STORAGE_KEY = 'aws_scd_2026_content_v1';
 const CONTENT_EVENT = 'scd-content-updated';
 
-export const SECTION_KEYS = ['schedule', 'speakers', 'sponsors', 'community'];
+export const SECTION_KEYS = ['tracks', 'schedule', 'speakers', 'sponsors', 'community'];
 
 export const SECTION_META = {
+  tracks: {
+    key: 'tracks',
+    label: 'Technical Tracks',
+    singular: 'Track',
+    mainTitle: 'Technical tracks',
+    description: 'Manage the interactive Technical Tracks tabs and focus areas shown on the site.',
+  },
   schedule: {
     key: 'schedule',
     label: 'Event Schedule',

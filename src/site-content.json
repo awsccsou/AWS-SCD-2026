@@ -1,6 +1,95 @@
 {
   "version": 1,
   "updatedAt": null,
+  "tracks": {
+    "revealed": false,
+    "items": [
+      {
+        "id": "tracks-behind",
+        "icon": "behind",
+        "eyebrow": "LOOK BEYOND THE CONSOLE",
+        "title": "Behind AWS Scenes",
+        "description": "Take a closer look at the ideas behind the AWS cloud, from infrastructure to the services builders use every day.",
+        "topics": [
+          "Cloud foundations",
+          "AWS architecture",
+          "Infrastructure",
+          "Cloud services"
+        ],
+        "published": true
+      },
+      {
+        "id": "tracks-devsecops",
+        "icon": "devsecops",
+        "eyebrow": "BUILD. SECURE. DELIVER.",
+        "title": "DevSecOps",
+        "description": "Bring development, security, and operations into the same conversation. Explore a security mindset across building and delivering applications.",
+        "topics": [
+          "Secure development",
+          "Automation",
+          "Pipelines",
+          "Security practices"
+        ],
+        "published": true
+      },
+      {
+        "id": "tracks-quantum",
+        "icon": "quantum",
+        "eyebrow": "A DIFFERENT WAY TO THINK",
+        "title": "Quantum",
+        "description": "Explore a different way of thinking about computing, with an introduction to quantum ideas and the questions they open up.",
+        "topics": [
+          "Qubits",
+          "Quantum principles",
+          "Algorithms",
+          "Future applications"
+        ],
+        "published": true
+      },
+      {
+        "id": "tracks-agents",
+        "icon": "agents",
+        "eyebrow": "IDEAS THAT TAKE THE NEXT STEP",
+        "title": "AI Agents",
+        "description": "Explore the ideas behind AI agents and how tools, workflows, and human oversight shape agentic applications.",
+        "topics": [
+          "Agentic workflows",
+          "Tools & context",
+          "Human oversight",
+          "AI applications"
+        ],
+        "published": true
+      },
+      {
+        "id": "tracks-robotics",
+        "icon": "robotics",
+        "eyebrow": "WHEN SOFTWARE MEETS THE WORLD",
+        "title": "Robotics",
+        "description": "Discover where software meets physical action. Explore ideas around sensing, control, and building connected robotic systems.",
+        "topics": [
+          "Sensors",
+          "Control",
+          "Automation",
+          "Connected systems"
+        ],
+        "published": true
+      },
+      {
+        "id": "tracks-twinmaker",
+        "icon": "twinmaker",
+        "eyebrow": "CONNECT THE PHYSICAL AND DIGITAL",
+        "title": "IoT TwinMaker",
+        "description": "Connect the physical world with digital models. Explore IoT and digital-twin ideas in a track focused on IoT TwinMaker.",
+        "topics": [
+          "IoT",
+          "Digital twins",
+          "Connected environments",
+          "Visualisation"
+        ],
+        "published": true
+      }
+    ]
+  },
   "schedule": {
     "revealed": false,
     "items": [

@@ -2,7 +2,7 @@ import React, { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } f
 import { createRoot } from 'react-dom/client';
 import { AnimatePresence, motion, useReducedMotion, MotionConfig, useScroll, useSpring, useTransform } from 'motion/react';
 import { ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, CalendarDays, CheckCircle2, ChevronDown, Cloud, Code2, Cpu, Download, ImagePlus, Mail, MapPin, Maximize, Menu, MessageSquarePlus, Mic, Minimize, Phone, Radio, RotateCw, Send, Shield, Sparkles, Upload, Users, X } from 'lucide-react';
-import { photos, tracks } from './event-data';
+import { photos } from './event-data';
 import { getPublishedItems, loadSiteContent, subscribeSiteContent } from './contentStore';
 import { submitQaQuestion } from './qaSheet';
 import { CloudBackdrop, resetTrackTilt, ScrollKite, tiltTrack, TrackAnimation, TrackNetwork } from './event-motion';
@@ -330,41 +330,78 @@ function Experience({ enabled }) {
   </section>;
 }
 
-function Tracks({ enabled }) {
-  const keys = Object.keys(tracks);
-  const [key, setKey] = useState(keys[0]);
+function Tracks({ enabled, section }) {
+  const publishedTracks = getPublishedItems(section);
+  const [selectedId, setSelectedId] = useState(publishedTracks[0]?.id || '');
   const tabs = useRef([]);
-  const track = tracks[key];
-  const Icon = trackIcons[key];
+  const activeTrack = publishedTracks.find(item => item.id === selectedId) || publishedTracks[0];
+  const activeIndex = activeTrack ? publishedTracks.indexOf(activeTrack) : 0;
+
   function onTabKey(event, index) {
     let next;
-    if (['ArrowRight', 'ArrowDown'].includes(event.key)) next = (index + 1) % keys.length;
-    if (['ArrowLeft', 'ArrowUp'].includes(event.key)) next = (index + keys.length - 1) % keys.length;
+    if (['ArrowRight', 'ArrowDown'].includes(event.key)) next = (index + 1) % publishedTracks.length;
+    if (['ArrowLeft', 'ArrowUp'].includes(event.key)) next = (index + publishedTracks.length - 1) % publishedTracks.length;
     if (event.key === 'Home') next = 0;
-    if (event.key === 'End') next = keys.length - 1;
+    if (event.key === 'End') next = publishedTracks.length - 1;
     if (next === undefined) return;
     event.preventDefault();
-    setKey(keys[next]);
+    setSelectedId(publishedTracks[next].id);
     tabs.current[next]?.focus();
   }
+
+  const iconKey = activeTrack && trackIcons[activeTrack.icon] ? activeTrack.icon : 'behind';
+  const Icon = trackIcons[iconKey] || Cloud;
+  const activeTopics = activeTrack
+    ? Array.isArray(activeTrack.topics)
+      ? activeTrack.topics
+      : String(activeTrack.topics || '').split(',').map(t => t.trim()).filter(Boolean)
+    : [];
+
   return <section id="tracks" className="track-section"><TrackNetwork />
     <div className="site-wrap content-section">
-      <SectionHeading eyebrow="TECHNICAL TRACKS" title="Six ways to" accent="build what's next." description="Choose a track to preview its focus areas. Detailed sessions and speakers will be announced soon." enabled={enabled} />
-      <Reveal enabled={enabled} className="tracks-layout">
-        <div className="track-tablist" role="tablist" aria-label="Explore technical tracks" aria-orientation="vertical">
-          {keys.map((id, i) => { const TabIcon = trackIcons[id]; return <motion.button key={id} type="button" role="tab" initial={enabled ? { opacity: .65 } : false} whileInView={{ opacity: 1 }} viewport={{ once: true }} transition={{ duration: enabled ? .35 : 0, delay: enabled ? i * .045 : 0 }} onPointerMove={tiltTrack} onPointerLeave={resetTrackTilt} id={'tab-' + id} aria-selected={key === id} aria-controls="track-panel" tabIndex={key === id ? 0 : -1} ref={element => { tabs.current[i] = element; }} onClick={() => setKey(id)} onKeyDown={event => onTabKey(event, i)}><TabIcon size={19} /><span>{tracks[id].title}</span><ArrowRight size={16} /></motion.button>; })}
+      <SectionHeading
+        eyebrow="TECHNICAL TRACKS"
+        title={publishedTracks.length === 0 ? 'Explore our' : publishedTracks.length === 6 ? 'Six ways to' : 'Discover ways to'}
+        accent={publishedTracks.length === 0 ? 'technical tracks.' : "build what's next."}
+        description={publishedTracks.length === 0 ? 'Technical tracks, deep-dive sessions, and focus areas are coming soon.' : 'Choose a track to preview its focus areas. Detailed sessions and speakers will be announced soon.'}
+        enabled={enabled}
+      />
+      {publishedTracks.length === 0 ? (
+        <div className="community-grid">
+          <Reveal enabled={enabled}>
+            <article className="community-card">
+              <span className="community-icon"><Sparkles size={23} aria-hidden="true" /></span>
+              <div className="community-card-copy">
+                <h3>Technical Tracks</h3>
+                <span className="community-status"><span aria-hidden="true" /> Revealing soon</span>
+              </div>
+            </article>
+          </Reveal>
         </div>
-        <div id="track-panel" className="track-panel" role="tabpanel" aria-labelledby={'tab-' + key} tabIndex={0}>
-          <AnimatePresence mode="wait" initial={false}>
-            <motion.div className="track-panel-content" key={key} initial={enabled ? { opacity: 0, x: 12 } : false} animate={{ opacity: 1, x: 0 }} exit={enabled ? { opacity: 0, x: -10 } : undefined} transition={{ duration: enabled ? .22 : 0, ease }}>
-              <div className="track-emblem"><Icon size={42} /></div>
-              <TrackAnimation id={key} enabled={enabled} />
-              <p className="eyebrow">{track.eyebrow}</p><h3>{track.title}</h3><p className="track-description">{track.description}</p>
-              <div className="topic-list flex flex-wrap gap-2" aria-label="Focus areas">{track.topics.map(topic => <span key={topic}>{topic}</span>)}</div>
-            </motion.div>
-          </AnimatePresence>
-        </div>
-      </Reveal>
+      ) : (
+        <Reveal enabled={enabled} className="tracks-layout">
+          <div className="track-tablist" role="tablist" aria-label="Explore technical tracks" aria-orientation="vertical">
+            {publishedTracks.map((item, i) => {
+              const itemIconKey = trackIcons[item.icon] ? item.icon : 'behind';
+              const TabIcon = trackIcons[itemIconKey] || Cloud;
+              const isSelected = activeIndex === i;
+              return <motion.button key={item.id} type="button" role="tab" initial={enabled ? { opacity: .65 } : false} whileInView={{ opacity: 1 }} viewport={{ once: true }} transition={{ duration: enabled ? .35 : 0, delay: enabled ? i * .045 : 0 }} onPointerMove={tiltTrack} onPointerLeave={resetTrackTilt} id={'tab-' + item.id} aria-selected={isSelected} aria-controls="track-panel" tabIndex={isSelected ? 0 : -1} ref={element => { tabs.current[i] = element; }} onClick={() => setSelectedId(item.id)} onKeyDown={event => onTabKey(event, i)}><TabIcon size={19} /><span>{item.title}</span><ArrowRight size={16} /></motion.button>;
+            })}
+          </div>
+          <div id="track-panel" className="track-panel" role="tabpanel" aria-labelledby={'tab-' + activeTrack.id} tabIndex={0}>
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div className="track-panel-content" key={activeTrack.id} initial={enabled ? { opacity: 0, x: 12 } : false} animate={{ opacity: 1, x: 0 }} exit={enabled ? { opacity: 0, x: -10 } : undefined} transition={{ duration: enabled ? .22 : 0, ease }}>
+                <div className="track-emblem"><Icon size={42} /></div>
+                <TrackAnimation id={iconKey} enabled={enabled} />
+                {activeTrack.eyebrow && <p className="eyebrow">{activeTrack.eyebrow}</p>}
+                <h3>{activeTrack.title}</h3>
+                <p className="track-description">{activeTrack.description}</p>
+                {activeTopics.length > 0 && <div className="topic-list flex flex-wrap gap-2" aria-label="Focus areas">{activeTopics.map(topic => <span key={topic}>{topic}</span>)}</div>}
+              </motion.div>
+            </AnimatePresence>
+          </div>
+        </Reveal>
+      )}
     </div>
   </section>;
 }
@@ -1401,7 +1438,7 @@ function PublicSite({ enabled }) {
     <main id="main">
       <Hero enabled={enabled} saveDate={saveDate} />
       <Experience enabled={enabled} />
-      <Tracks enabled={enabled} />
+      <Tracks enabled={enabled} section={siteContent.tracks} />
       <Schedule enabled={enabled} section={siteContent.schedule} />
       <Speakers enabled={enabled} section={siteContent.speakers} />
       <Sponsors enabled={enabled} section={siteContent.sponsors} />

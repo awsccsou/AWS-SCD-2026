@@ -9,7 +9,9 @@ import {
   CalendarDays,
   Check,
   Cloud,
+  Code2,
   Copy,
+  Cpu,
   Download,
   Edit3,
   Eye,
@@ -23,9 +25,11 @@ import {
   Mic,
   Minimize2,
   Plus,
+  Radio,
   RefreshCw,
   RotateCcw,
   Shield,
+  Sparkles,
   Trash2,
   Upload,
   Users,
@@ -76,11 +80,23 @@ const asset = (name) => '/assets/' + name;
 const ease = [0.22, 1, 0.36, 1];
 
 const SECTION_ICONS = {
+  tracks: Sparkles,
   schedule: CalendarDays,
   speakers: Mic,
   sponsors: Cloud,
   community: Users,
 };
+
+const TRACK_ICON_OPTIONS = [
+  { key: 'behind', label: 'Cloud / Behind AWS', Icon: Cloud },
+  { key: 'devsecops', label: 'Shield / Security', Icon: Shield },
+  { key: 'quantum', label: 'CPU / Quantum', Icon: Cpu },
+  { key: 'agents', label: 'Sparkles / AI Agents', Icon: Sparkles },
+  { key: 'robotics', label: 'Code / Robotics', Icon: Code2 },
+  { key: 'twinmaker', label: 'Radio / IoT TwinMaker', Icon: Radio },
+];
+
+const getTrackIconMeta = (key) => TRACK_ICON_OPTIONS.find((opt) => opt.key === key) || TRACK_ICON_OPTIONS[0];
 
 const SCHEDULE_PARTS = [
   { key: 'morning', label: 'Morning Part', short: 'Morning', abbr: 'AM' },
@@ -91,6 +107,14 @@ const getSchedulePart = (part) =>
   part === 'afternoon' || part === 'evening' ? SCHEDULE_PARTS[1] : SCHEDULE_PARTS[0];
 
 const EMPTY_FORMS = {
+  tracks: {
+    icon: 'behind',
+    eyebrow: '',
+    title: '',
+    description: '',
+    topicsText: '',
+    published: true,
+  },
   schedule: {
     part: 'morning',
     start: '',
@@ -454,7 +478,12 @@ function SectionManager({ sectionKey, sectionData, onUpdateSection, showToast })
     event.preventDefault();
     setFormError('');
 
-    if (sectionKey === 'schedule') {
+    if (sectionKey === 'tracks') {
+      if (!form.title.trim()) {
+        setFormError('Please enter the track title.');
+        return;
+      }
+    } else if (sectionKey === 'schedule') {
       if (!form.title.trim()) {
         setFormError('Please enter the session title.');
         return;
@@ -468,9 +497,18 @@ function SectionManager({ sectionKey, sectionData, onUpdateSection, showToast })
       return;
     }
 
-    const cleaned = Object.fromEntries(
+    let cleaned = Object.fromEntries(
       Object.entries(form).map(([k, v]) => [k, typeof v === 'string' ? v.trim() : v])
     );
+
+    if (sectionKey === 'tracks') {
+      const topics = String(cleaned.topicsText || '')
+        .split(',')
+        .map((t) => t.trim())
+        .filter(Boolean);
+      const { topicsText: _unused, ...rest } = cleaned;
+      cleaned = { ...rest, topics };
+    }
 
     if (editingId) {
       const nextItems = items.map((item) => (item.id === editingId ? { ...cleaned, id: editingId } : item));
@@ -488,7 +526,12 @@ function SectionManager({ sectionKey, sectionData, onUpdateSection, showToast })
 
   function startEdit(item) {
     setEditingId(item.id);
-    setForm({ ...EMPTY_FORMS[sectionKey], ...item });
+    if (sectionKey === 'tracks') {
+      const topicsText = Array.isArray(item.topics) ? item.topics.join(', ') : String(item.topics || '');
+      setForm({ ...EMPTY_FORMS.tracks, ...item, topicsText });
+    } else {
+      setForm({ ...EMPTY_FORMS[sectionKey], ...item });
+    }
     setFormError('');
     setConfirmDeleteId(null);
   }
@@ -577,6 +620,73 @@ function SectionManager({ sectionKey, sectionData, onUpdateSection, showToast })
               </button>
             )}
           </div>
+
+          {sectionKey === 'tracks' && (
+            <>
+              <div className="admin-field-row">
+                <div className="admin-field">
+                  <label htmlFor="trk-title">Track Title *</label>
+                  <input
+                    id="trk-title"
+                    className="admin-input"
+                    type="text"
+                    value={form.title}
+                    onChange={(e) => setField('title', e.target.value)}
+                    placeholder="e.g., Behind AWS Scenes"
+                    required
+                  />
+                </div>
+                <div className="admin-field">
+                  <label htmlFor="trk-icon">Track Icon Theme</label>
+                  <select
+                    id="trk-icon"
+                    className="admin-input"
+                    value={getTrackIconMeta(form.icon).key}
+                    onChange={(e) => setField('icon', e.target.value)}
+                  >
+                    {TRACK_ICON_OPTIONS.map((opt) => (
+                      <option key={opt.key} value={opt.key}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+              <div className="admin-field">
+                <label htmlFor="trk-eyebrow">Eyebrow / Subtitle</label>
+                <input
+                  id="trk-eyebrow"
+                  className="admin-input"
+                  type="text"
+                  value={form.eyebrow}
+                  onChange={(e) => setField('eyebrow', e.target.value)}
+                  placeholder="e.g., LOOK BEYOND THE CONSOLE"
+                />
+              </div>
+              <div className="admin-field">
+                <label htmlFor="trk-desc">Description</label>
+                <textarea
+                  id="trk-desc"
+                  className="admin-input admin-textarea"
+                  rows={3}
+                  value={form.description}
+                  onChange={(e) => setField('description', e.target.value)}
+                  placeholder="Take a closer look at the ideas behind..."
+                />
+              </div>
+              <div className="admin-field">
+                <label htmlFor="trk-topics">Focus Areas / Topics (comma-separated)</label>
+                <input
+                  id="trk-topics"
+                  className="admin-input"
+                  type="text"
+                  value={form.topicsText}
+                  onChange={(e) => setField('topicsText', e.target.value)}
+                  placeholder="e.g., Cloud foundations, AWS architecture, Infrastructure"
+                />
+              </div>
+            </>
+          )}
 
           {sectionKey === 'schedule' && (
             <>
@@ -928,16 +1038,25 @@ function SectionManager({ sectionKey, sectionData, onUpdateSection, showToast })
           ) : (
             <ul className="admin-item-list">
               {visibleItems.map((item, idx) => {
-                const title = sectionKey === 'schedule' ? item.title : item.name;
+                const title = sectionKey === 'tracks' || sectionKey === 'schedule' ? item.title : item.name;
                 const partMeta = getSchedulePart(item.part);
+                const TrackRowIcon = getTrackIconMeta(item.icon).Icon;
                 const subtitle =
-                  sectionKey === 'schedule'
-                    ? [[item.start, item.end].filter(Boolean).join(' – '), item.description].filter(Boolean).join(' · ')
-                    : sectionKey === 'speakers'
-                      ? [item.role, item.company, item.topic].filter(Boolean).join(' · ')
-                      : sectionKey === 'sponsors'
-                        ? [item.tier, item.description].filter(Boolean).join(' · ')
-                        : [item.type, item.city].filter(Boolean).join(' · ');
+                  sectionKey === 'tracks'
+                    ? [
+                        item.eyebrow,
+                        Array.isArray(item.topics) ? item.topics.join(', ') : '',
+                        item.description,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')
+                    : sectionKey === 'schedule'
+                      ? [[item.start, item.end].filter(Boolean).join(' – '), item.description].filter(Boolean).join(' · ')
+                      : sectionKey === 'speakers'
+                        ? [item.role, item.company, item.topic].filter(Boolean).join(' · ')
+                        : sectionKey === 'sponsors'
+                          ? [item.tier, item.description].filter(Boolean).join(' · ')
+                          : [item.type, item.city].filter(Boolean).join(' · ');
                 const thumb = item.avatarUrl || item.logoUrl;
                 const isPublished = item.published !== false;
 
@@ -946,6 +1065,8 @@ function SectionManager({ sectionKey, sectionData, onUpdateSection, showToast })
                     <div className="admin-item-thumb" aria-hidden="true">
                       {thumb ? (
                         <img src={thumb} alt="" />
+                      ) : sectionKey === 'tracks' ? (
+                        <TrackRowIcon size={18} />
                       ) : sectionKey === 'schedule' ? (
                         <span>{partMeta.abbr}</span>
                       ) : (
@@ -1906,7 +2027,7 @@ function QuestionsSheetTab({ sheetState, loadingCount, onRefreshCount, showToast
 export function AdminPanel({ enabled }) {
   const [session, setSession] = useState(() => getAdminSession());
   const [content, setContent] = useState(() => loadSiteContent());
-  const [activeTab, setActiveTab] = useState('schedule');
+  const [activeTab, setActiveTab] = useState('tracks');
   const [toast, setToast] = useState('');
   const [sheetState, setSheetState] = useState({
     count: 0,
