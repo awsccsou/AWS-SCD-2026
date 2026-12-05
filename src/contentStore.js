@@ -3,9 +3,16 @@ import defaultContent from './site-content.json';
 export const CONTENT_STORAGE_KEY = 'aws_scd_2026_content_v1';
 const CONTENT_EVENT = 'scd-content-updated';
 
-export const SECTION_KEYS = ['speakers', 'sponsors', 'community'];
+export const SECTION_KEYS = ['schedule', 'speakers', 'sponsors', 'community'];
 
 export const SECTION_META = {
+  schedule: {
+    key: 'schedule',
+    label: 'Event Schedule',
+    singular: 'Session',
+    mainTitle: 'Event schedule',
+    description: 'Manage Morning, Afternoon, and Evening sessions shown in the Event Schedule section.',
+  },
   speakers: {
     key: 'speakers',
     label: 'Speakers',

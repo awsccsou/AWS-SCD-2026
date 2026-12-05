@@ -2,7 +2,7 @@ import React, { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } f
 import { createRoot } from 'react-dom/client';
 import { AnimatePresence, motion, useReducedMotion, MotionConfig, useScroll, useSpring, useTransform } from 'motion/react';
 import { ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, CalendarDays, CheckCircle2, ChevronDown, Cloud, Code2, Cpu, Download, ImagePlus, Mail, MapPin, Maximize, Menu, MessageSquarePlus, Mic, Minimize, Phone, Radio, RotateCw, Send, Shield, Sparkles, Upload, Users, X } from 'lucide-react';
-import { photos, sessions, tracks } from './event-data';
+import { photos, tracks } from './event-data';
 import { getPublishedItems, loadSiteContent, subscribeSiteContent } from './contentStore';
 import { submitQaQuestion } from './qaSheet';
 import { CloudBackdrop, resetTrackTilt, ScrollKite, tiltTrack, TrackAnimation, TrackNetwork } from './event-motion';
@@ -385,7 +385,7 @@ function TimelineRow({ title, items, enabled }) {
     node.addEventListener('scroll', update, { passive: true });
     update();
     return () => { resize.disconnect(); node.removeEventListener('scroll', update); };
-  }, []);
+  }, [items]);
   useEffect(() => {
     const container = group.current;
     const visibility = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting), { rootMargin: '100px 0px' });
@@ -412,7 +412,9 @@ function TimelineRow({ title, items, enabled }) {
   }, []);
   function shift(direction) {
     const node = rail.current;
-    const width = node.querySelector('.timeline-card').getBoundingClientRect().width + 16;
+    const card = node.querySelector('.timeline-card');
+    if (!card) return;
+    const width = card.getBoundingClientRect().width + 16;
     node.scrollBy({ left: direction * width, behavior: enabled ? 'smooth' : 'instant' });
   }
   return <section ref={group} className={'timeline-group' + (paused ? ' is-paused' : '') + (inView ? ' is-visible' : '')} aria-labelledby={label + '-title'}>
@@ -429,7 +431,7 @@ function TimelineRow({ title, items, enabled }) {
     }}>
       <div className="timeline-track">
         {[false, true].map(duplicate => <ol className={'timeline-sequence' + (duplicate ? ' timeline-sequence-duplicate' : '')} key={duplicate ? 'duplicate' : 'original'} aria-hidden={duplicate || undefined}>
-          {items.map((item, i) => <motion.li className={'timeline-card tone-' + i} key={item.title} initial={enabled ? { opacity: 0, y: 22 } : false}
+          {items.map((item, i) => <motion.li className={'timeline-card tone-' + (i % 5)} key={(item.id || item.title) + '-' + i} initial={enabled ? { opacity: 0, y: 22 } : false}
             whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: .2 }} transition={{ duration: enabled ? .55 : 0, delay: enabled ? i * .06 : 0, ease }}>
             <div className="timeline-time">{item.start} <span>–</span> {item.end}</div>
             <div className="timeline-copy"><h4>{item.title}</h4><p>{item.description}</p></div><motion.span className="timeline-dot" aria-hidden="true" initial={enabled ? { scale: .55, opacity: .4 } : false} whileInView={{ scale: 1, opacity: 1 }} viewport={{ once: true, amount: .8 }} transition={{ duration: enabled ? .38 : 0 }} />
@@ -440,13 +442,37 @@ function TimelineRow({ title, items, enabled }) {
   </section>;
 }
 
-function Schedule({ enabled }) {
+function Schedule({ enabled, section }) {
+  const publishedSessions = getPublishedItems(section);
+  const scheduleParts = [
+    ['Morning', publishedSessions.filter(item => item.part !== 'afternoon' && item.part !== 'evening')],
+    ['Afternoon', publishedSessions.filter(item => item.part === 'afternoon')],
+    ['Evening', publishedSessions.filter(item => item.part === 'evening')],
+  ].filter(([, items]) => items.length > 0);
+
   return <section className="schedule-section" id="lineup"><ScrollAccent enabled={enabled} dark />
     <div className="site-wrap content-section">
       <SectionHeading eyebrow="EVENT SCHEDULE" title="Plan your" accent="community day." description="Saturday, 12 December 2026 · 08:00 AM–05:30 PM IST" enabled={enabled} />
-      <TimelineRow title="Morning" items={sessions.slice(0, 5)} enabled={enabled} />
-      <TimelineRow title="Afternoon" items={sessions.slice(5)} enabled={enabled} />
-      <p className="schedule-note">All times are in IST. Some afternoon activities overlap.</p>
+      {publishedSessions.length === 0 ? (
+        <div className="community-grid">
+          <Reveal enabled={enabled}>
+            <article className="community-card schedule-revealing-card">
+              <span className="community-icon"><CalendarDays size={23} aria-hidden="true" /></span>
+              <div className="community-card-copy">
+                <h3>Event Schedule</h3>
+                <span className="community-status"><span aria-hidden="true" /> Revealing soon</span>
+              </div>
+            </article>
+          </Reveal>
+        </div>
+      ) : (
+        <>
+          {scheduleParts.map(([partTitle, partItems]) => (
+            <TimelineRow key={partTitle} title={partTitle} items={partItems} enabled={enabled} />
+          ))}
+          <p className="schedule-note">All times are in IST. Some afternoon and evening activities overlap.</p>
+        </>
+      )}
     </div>
   </section>;
 }
@@ -1377,7 +1403,7 @@ function PublicSite({ enabled }) {
       <Hero enabled={enabled} saveDate={saveDate} />
       <Experience enabled={enabled} />
       <Tracks enabled={enabled} />
-      <Schedule enabled={enabled} />
+      <Schedule enabled={enabled} section={siteContent.schedule} />
       <Speakers enabled={enabled} section={siteContent.speakers} />
       <Sponsors enabled={enabled} section={siteContent.sponsors} />
       <Community enabled={enabled} section={siteContent.community} />

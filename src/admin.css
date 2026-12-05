@@ -310,7 +310,7 @@
 
 .admin-overview-strip {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 14px;
 }
 
@@ -892,6 +892,82 @@
   font-weight: 800;
 }
 
+.admin-part-toggle {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.admin-part-btn {
+  min-height: 40px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fffaf0;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+  transition: background .18s, border-color .18s, color .18s;
+}
+
+.admin-part-btn:hover {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+.admin-part-btn.is-active {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.admin-card-head-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.admin-filter-pills {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.admin-filter-pill {
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #fffaf0;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.admin-filter-pill.is-active {
+  border-color: var(--ink);
+  background: #fff1cf;
+  color: var(--ink);
+}
+
+.admin-pill.is-morning {
+  background: #fff1cf;
+  color: #99531b;
+  border: 1px solid #d77f2844;
+}
+
+.admin-pill.is-afternoon {
+  background: #fbe8c8;
+  color: #8c450d;
+  border: 1px solid #d77f2855;
+}
+
+.admin-pill.is-evening {
+  background: #e6eff5;
+  color: #0b2c43;
+  border: 1px solid #0b2c4329;
+}
+
 @media (max-width: 1100px) {
   .admin-overview-strip {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -918,6 +994,7 @@
   }
 
   .admin-field-row,
+  .admin-part-toggle,
   .admin-overview-strip {
     grid-template-columns: 1fr;
   }

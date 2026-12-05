@@ -1,6 +1,101 @@
 {
   "version": 1,
   "updatedAt": null,
+  "schedule": {
+    "revealed": false,
+    "items": [
+      {
+        "id": "schedule-m1",
+        "part": "morning",
+        "start": "08:00 AM",
+        "end": "09:00 AM",
+        "title": "Registration / Breakfast",
+        "description": "Check in, collect your badge, and fuel up.",
+        "published": true
+      },
+      {
+        "id": "schedule-m2",
+        "part": "morning",
+        "start": "09:30 AM",
+        "end": "09:45 AM",
+        "title": "Inauguration",
+        "description": "Opening the day, together.",
+        "published": true
+      },
+      {
+        "id": "schedule-m3",
+        "part": "morning",
+        "start": "09:45 AM",
+        "end": "12:00 PM",
+        "title": "Sessions",
+        "description": "Fresh ideas and cloud conversations.",
+        "published": true
+      },
+      {
+        "id": "schedule-m4",
+        "part": "morning",
+        "start": "12:00 PM",
+        "end": "12:30 PM",
+        "title": "Quiz",
+        "description": "Put your knowledge to the test.",
+        "published": true
+      },
+      {
+        "id": "schedule-m5",
+        "part": "morning",
+        "start": "12:30 PM",
+        "end": "02:00 PM",
+        "title": "Lunch",
+        "description": "Refuel and connect with the community.",
+        "published": true
+      },
+      {
+        "id": "schedule-e1",
+        "part": "evening",
+        "start": "02:15 PM",
+        "end": "03:45 PM",
+        "title": "Tracks",
+        "description": "Choose your path. Explore your next idea.",
+        "published": true
+      },
+      {
+        "id": "schedule-e2",
+        "part": "evening",
+        "start": "03:45 PM",
+        "end": "05:15 PM",
+        "title": "Student Builder Zone",
+        "description": "Discover what student builders are creating.",
+        "published": true
+      },
+      {
+        "id": "schedule-e3",
+        "part": "evening",
+        "start": "04:20 PM",
+        "end": "05:00 PM",
+        "title": "Cultural Segment",
+        "description": "A little culture. A lot of energy.",
+        "published": true
+      },
+      {
+        "id": "schedule-e4",
+        "part": "evening",
+        "start": "05:00 PM",
+        "end": "05:15 PM",
+        "title": "Closing Ceremony",
+        "description": "One community. A memorable close.",
+        "published": true
+      },
+      {
+        "id": "schedule-e5",
+        "part": "evening",
+        "start": "05:15 PM",
+        "end": "05:30 PM",
+        "title": "Swags Distribution / High Tea",
+        "description": "Collect your swags and share a final cup.",
+        "published": true
+      }
+    ]
+  },
   "speakers": {
     "revealed": false,
     "items": []

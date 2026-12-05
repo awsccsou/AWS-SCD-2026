@@ -6,6 +6,7 @@ import {
   ArrowRight,
   ArrowUp,
   ArrowUpRight,
+  CalendarDays,
   Check,
   Cloud,
   Copy,
@@ -75,12 +76,29 @@ const asset = (name) => '/assets/' + name;
 const ease = [0.22, 1, 0.36, 1];
 
 const SECTION_ICONS = {
+  schedule: CalendarDays,
   speakers: Mic,
   sponsors: Cloud,
   community: Users,
 };
 
+const SCHEDULE_PARTS = [
+  { key: 'morning', label: 'Morning Part', short: 'Morning', abbr: 'AM' },
+  { key: 'afternoon', label: 'Afternoon Part', short: 'Afternoon', abbr: 'PM' },
+  { key: 'evening', label: 'Evening Part', short: 'Evening', abbr: 'PM' },
+];
+
+const getSchedulePart = (part) => SCHEDULE_PARTS.find((entry) => entry.key === part) || SCHEDULE_PARTS[0];
+
 const EMPTY_FORMS = {
+  schedule: {
+    part: 'morning',
+    start: '',
+    end: '',
+    title: '',
+    description: '',
+    published: true,
+  },
   speakers: {
     name: '',
     role: '',
@@ -396,17 +414,23 @@ function SectionManager({ sectionKey, sectionData, onUpdateSection, showToast })
   const [form, setForm] = useState(() => ({ ...EMPTY_FORMS[sectionKey] }));
   const [formError, setFormError] = useState('');
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
+  const [partFilter, setPartFilter] = useState('all');
 
   useEffect(() => {
     setEditingId(null);
     setForm({ ...EMPTY_FORMS[sectionKey] });
     setFormError('');
     setConfirmDeleteId(null);
+    setPartFilter('all');
   }, [sectionKey]);
 
   const items = sectionData.items || [];
   const publishedCount = items.filter((item) => item.published !== false).length;
   const isLiveRevealed = sectionData.revealed && publishedCount > 0;
+  const visibleItems =
+    sectionKey === 'schedule' && partFilter !== 'all'
+      ? items.filter((item) => getSchedulePart(item.part).key === partFilter)
+      : items;
 
   function setField(field, val) {
     setFormError('');
@@ -430,7 +454,16 @@ function SectionManager({ sectionKey, sectionData, onUpdateSection, showToast })
     event.preventDefault();
     setFormError('');
 
-    if (!form.name.trim()) {
+    if (sectionKey === 'schedule') {
+      if (!form.title.trim()) {
+        setFormError('Please enter the session title.');
+        return;
+      }
+      if (!form.start.trim() || !form.end.trim()) {
+        setFormError('Please enter both start and end times (e.g., 09:30 AM).');
+        return;
+      }
+    } else if (!form.name.trim()) {
       setFormError(`Please enter the ${meta.singular.toLowerCase()} name.`);
       return;
     }
@@ -474,12 +507,17 @@ function SectionManager({ sectionKey, sectionData, onUpdateSection, showToast })
     showToast('Visibility updated.');
   }
 
-  function moveItem(index, direction) {
-    const target = index + direction;
-    if (target < 0 || target >= items.length) return;
+  function moveItem(visibleIndex, direction) {
+    const targetVisibleIndex = visibleIndex + direction;
+    if (targetVisibleIndex < 0 || targetVisibleIndex >= visibleItems.length) return;
+    const fromId = visibleItems[visibleIndex]?.id;
+    const toId = visibleItems[targetVisibleIndex]?.id;
+    const fullFrom = items.findIndex((item) => item.id === fromId);
+    const fullTo = items.findIndex((item) => item.id === toId);
+    if (fullFrom < 0 || fullTo < 0) return;
     const copy = [...items];
-    const [moved] = copy.splice(index, 1);
-    copy.splice(target, 0, moved);
+    const [moved] = copy.splice(fullFrom, 1);
+    copy.splice(fullTo, 0, moved);
     onUpdateSection(sectionKey, { ...sectionData, items: copy });
   }
 
@@ -539,6 +577,77 @@ function SectionManager({ sectionKey, sectionData, onUpdateSection, showToast })
               </button>
             )}
           </div>
+
+          {sectionKey === 'schedule' && (
+            <>
+              <div className="admin-field">
+                <label htmlFor="sch-part">Schedule Part *</label>
+                <div className="admin-part-toggle" id="sch-part" role="radiogroup" aria-label="Schedule part">
+                  {SCHEDULE_PARTS.map(({ key, label }) => (
+                    <button
+                      key={key}
+                      type="button"
+                      role="radio"
+                      aria-checked={getSchedulePart(form.part).key === key}
+                      className={'admin-part-btn' + (getSchedulePart(form.part).key === key ? ' is-active' : '')}
+                      onClick={() => setField('part', key)}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="admin-field">
+                <label htmlFor="sch-title">Session Title *</label>
+                <input
+                  id="sch-title"
+                  className="admin-input"
+                  type="text"
+                  value={form.title}
+                  onChange={(e) => setField('title', e.target.value)}
+                  placeholder="e.g., Registration / Breakfast"
+                  required
+                />
+              </div>
+              <div className="admin-field-row">
+                <div className="admin-field">
+                  <label htmlFor="sch-start">Start Time *</label>
+                  <input
+                    id="sch-start"
+                    className="admin-input"
+                    type="text"
+                    value={form.start}
+                    onChange={(e) => setField('start', e.target.value)}
+                    placeholder="e.g., 08:00 AM"
+                    required
+                  />
+                </div>
+                <div className="admin-field">
+                  <label htmlFor="sch-end">End Time *</label>
+                  <input
+                    id="sch-end"
+                    className="admin-input"
+                    type="text"
+                    value={form.end}
+                    onChange={(e) => setField('end', e.target.value)}
+                    placeholder="e.g., 09:00 AM"
+                    required
+                  />
+                </div>
+              </div>
+              <div className="admin-field">
+                <label htmlFor="sch-desc">Description</label>
+                <textarea
+                  id="sch-desc"
+                  className="admin-input admin-textarea"
+                  rows={3}
+                  value={form.description}
+                  onChange={(e) => setField('description', e.target.value)}
+                  placeholder="Brief note about what happens during this slot..."
+                />
+              </div>
+            </>
+          )}
 
           {sectionKey === 'speakers' && (
             <>
@@ -783,12 +892,34 @@ function SectionManager({ sectionKey, sectionData, onUpdateSection, showToast })
         <div className="admin-panel-card admin-items-list-card">
           <div className="admin-card-head">
             <h4>
-              {meta.label} ({items.length})
+              {meta.label} ({visibleItems.length})
             </h4>
-            <span className="admin-muted-meta">{publishedCount} published</span>
+            <div className="admin-card-head-tools">
+              {sectionKey === 'schedule' && (
+                <div className="admin-filter-pills" role="group" aria-label="Filter sessions by part">
+                  {[
+                    ['all', `All (${items.length})`],
+                    ...SCHEDULE_PARTS.map(({ key, short }) => [
+                      key,
+                      `${short} (${items.filter((i) => getSchedulePart(i.part).key === key).length})`,
+                    ]),
+                  ].map(([key, text]) => (
+                    <button
+                      key={key}
+                      type="button"
+                      className={'admin-filter-pill' + (partFilter === key ? ' is-active' : '')}
+                      onClick={() => setPartFilter(key)}
+                    >
+                      {text}
+                    </button>
+                  ))}
+                </div>
+              )}
+              <span className="admin-muted-meta">{publishedCount} published</span>
+            </div>
           </div>
 
-          {items.length === 0 ? (
+          {visibleItems.length === 0 ? (
             <div className="admin-empty-state">
               <Icon size={28} aria-hidden="true" />
               <p>No {meta.label.toLowerCase()} added yet.</p>
@@ -796,25 +927,39 @@ function SectionManager({ sectionKey, sectionData, onUpdateSection, showToast })
             </div>
           ) : (
             <ul className="admin-item-list">
-              {items.map((item, idx) => {
-                const title = item.name;
+              {visibleItems.map((item, idx) => {
+                const title = sectionKey === 'schedule' ? item.title : item.name;
+                const partMeta = getSchedulePart(item.part);
                 const subtitle =
-                  sectionKey === 'speakers'
-                    ? [item.role, item.company, item.topic].filter(Boolean).join(' · ')
-                    : sectionKey === 'sponsors'
-                      ? [item.tier, item.description].filter(Boolean).join(' · ')
-                      : [item.type, item.city].filter(Boolean).join(' · ');
+                  sectionKey === 'schedule'
+                    ? [[item.start, item.end].filter(Boolean).join(' – '), item.description].filter(Boolean).join(' · ')
+                    : sectionKey === 'speakers'
+                      ? [item.role, item.company, item.topic].filter(Boolean).join(' · ')
+                      : sectionKey === 'sponsors'
+                        ? [item.tier, item.description].filter(Boolean).join(' · ')
+                        : [item.type, item.city].filter(Boolean).join(' · ');
                 const thumb = item.avatarUrl || item.logoUrl;
                 const isPublished = item.published !== false;
 
                 return (
                   <li key={item.id} className={'admin-item-row' + (isPublished ? '' : ' is-draft')}>
                     <div className="admin-item-thumb" aria-hidden="true">
-                      {thumb ? <img src={thumb} alt="" /> : <span>{(title || '?').slice(0, 2).toUpperCase()}</span>}
+                      {thumb ? (
+                        <img src={thumb} alt="" />
+                      ) : sectionKey === 'schedule' ? (
+                        <span>{partMeta.abbr}</span>
+                      ) : (
+                        <span>{(title || '?').slice(0, 2).toUpperCase()}</span>
+                      )}
                     </div>
                     <div className="admin-item-body">
                       <div className="admin-item-title-line">
                         <strong>{title}</strong>
+                        {sectionKey === 'schedule' && (
+                          <span className={'admin-pill is-' + partMeta.key}>
+                            {partMeta.short}
+                          </span>
+                        )}
                         <span className={'admin-pill ' + (isPublished ? 'is-published' : 'is-draft')}>
                           {isPublished ? 'Published' : 'Draft'}
                         </span>
@@ -837,7 +982,7 @@ function SectionManager({ sectionKey, sectionData, onUpdateSection, showToast })
                         className="admin-icon-btn"
                         aria-label="Move down"
                         title="Move down"
-                        disabled={idx === items.length - 1}
+                        disabled={idx === visibleItems.length - 1}
                         onClick={() => moveItem(idx, 1)}
                       >
                         <ArrowDown size={15} />
@@ -1761,7 +1906,7 @@ function QuestionsSheetTab({ sheetState, loadingCount, onRefreshCount, showToast
 export function AdminPanel({ enabled }) {
   const [session, setSession] = useState(() => getAdminSession());
   const [content, setContent] = useState(() => loadSiteContent());
-  const [activeTab, setActiveTab] = useState('speakers');
+  const [activeTab, setActiveTab] = useState('schedule');
   const [toast, setToast] = useState('');
   const [sheetState, setSheetState] = useState({
     count: 0,
@@ -1892,7 +2037,7 @@ export function AdminPanel({ enabled }) {
                 </div>
                 <div className="admin-hero-actions">
                   <span className={'community-status ' + (liveSectionsCount > 0 ? 'is-live' : '')}>
-                    <span aria-hidden="true" /> {liveSectionsCount} / 3 sections live
+                    <span aria-hidden="true" /> {liveSectionsCount} / {SECTION_KEYS.length} sections live
                   </span>
                   <a className="cta secondary small" href="/" target="_blank" rel="noreferrer">
                     Preview Live Site <ArrowUpRight size={15} />
