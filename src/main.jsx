@@ -1,8 +1,8 @@
 import React, { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { AnimatePresence, motion, useReducedMotion, MotionConfig, useScroll, useSpring, useTransform } from 'motion/react';
-import { ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, CalendarDays, CheckCircle2, ChevronDown, Cloud, Code2, Cpu, Download, ImagePlus, Mail, MapPin, Maximize, Menu, MessageSquarePlus, Mic, Minimize, Phone, Radio, RotateCw, Send, Shield, Sparkles, Upload, Users, X } from 'lucide-react';
-import { photos } from './event-data';
+import { ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, CalendarDays, CheckCircle2, ChevronDown, Cloud, Code2, Cpu, Download, ImagePlus, Mail, MapPin, Maximize, Menu, MessageSquarePlus, Mic, Minimize, Phone, Radio, RotateCcw, RotateCw, Send, Shield, Sparkles, Upload, Users, X, ZoomIn, ZoomOut } from 'lucide-react';
+import { callForRoles, photos } from './event-data';
 import { getPublishedItems, loadSiteContent, subscribeSiteContent } from './contentStore';
 import { submitQaQuestion } from './qaSheet';
 import { CloudBackdrop, resetTrackTilt, ScrollKite, tiltTrack, TrackAnimation, TrackNetwork } from './event-motion';
@@ -15,7 +15,7 @@ const AdminPanel = lazy(() => import('./AdminPanel').then((mod) => ({ default: m
 const adminRoutePath = ('/' + (import.meta.env.VITE_ADMIN_PATH || 'adscd')).replace(/\/+/g, '/').replace(/\/+$/, '').toLowerCase();
 const isAdminPath = () => window.location.pathname.replace(/\/+$/, '').toLowerCase() === adminRoutePath;
 
-const navigation = [['the-day', 'The Experience'], ['tracks', 'Tracks'], ['lineup', 'Schedule'], ['speakers', 'Speakers'], ['sponsors', 'Sponsors'], ['community', 'Community Partners'], ['glimpses', 'Glimpses'], ['create-badge', 'Get Badge'], ['venue', 'Venue']];
+const navigation = [['the-day', 'The Experience'], ['tracks', 'Tracks'], ['lineup', 'Schedule'], ['speakers', 'Speakers'], ['sponsors', 'Sponsors'], ['community', 'Community Partners'], ['glimpses', 'Glimpses'], ['create-badge', 'Get Badge'], ['call-for', 'Get Involved'], ['venue', 'Venue']];
 const headerNavigation = navigation;
 const asset = name => '/assets/' + name;
 const mapUrl = 'https://www.google.com/maps/search/?api=1&query=Silver+Oak+University+Ahmedabad+Gujarat';
@@ -884,16 +884,51 @@ function Sponsors({ enabled, section }) {
   </section>;
 }
 
+const DEFAULT_BADGE_CROP = { zoom: 1, x: 0, y: 0 };
+
+function getBadgeCoverMetrics(natural, zoom) {
+  const ratio = natural.w > 0 && natural.h > 0 ? natural.w / natural.h : 1;
+  const basePctW = ratio >= 1 ? ratio * 100 : 100;
+  const basePctH = ratio >= 1 ? 100 : (1 / ratio) * 100;
+  const maxX = Math.max(0, (basePctW * zoom - 100) / 2);
+  const maxY = Math.max(0, (basePctH * zoom - 100) / 2);
+  return { basePctW, basePctH, maxX, maxY };
+}
+
+function clampCrop(crop, natural) {
+  const zoom = Math.min(2.5, Math.max(1, Number(crop.zoom) || 1));
+  const { maxX, maxY } = getBadgeCoverMetrics(natural, zoom);
+  return {
+    zoom,
+    x: Math.min(maxX, Math.max(-maxX, Number(crop.x) || 0)),
+    y: Math.min(maxY, Math.max(-maxY, Number(crop.y) || 0)),
+  };
+}
+
 function BadgeCreator({ enabled }) {
   const [badgeType, setBadgeType] = useState('attendee');
   const [photoUrl, setPhotoUrl] = useState('');
+  const [photoNatural, setPhotoNatural] = useState({ w: 1, h: 1 });
+  const [photoCrop, setPhotoCrop] = useState(DEFAULT_BADGE_CROP);
+  const [draggingPhoto, setDraggingPhoto] = useState(false);
   const [name, setName] = useState('');
   const [error, setError] = useState('');
   const [downloaded, setDownloaded] = useState(false);
   const [shareMessage, setShareMessage] = useState('');
   const photoUrlRef = useRef('');
   const downloadedKeyRef = useRef('');
+  const photoFrameRef = useRef(null);
+  const dragStateRef = useRef(null);
   useEffect(() => () => { if (photoUrlRef.current) URL.revokeObjectURL(photoUrlRef.current); }, []);
+
+  function updateCrop(updater) {
+    setDownloaded(false);
+    setShareMessage('');
+    setPhotoCrop((prev) => {
+      const nextRaw = typeof updater === 'function' ? updater(prev) : { ...prev, ...updater };
+      return clampCrop(nextRaw, photoNatural);
+    });
+  }
 
   function choosePhoto(event) {
     const file = event.target.files?.[0];
@@ -910,8 +945,45 @@ function BadgeCreator({ enabled }) {
     if (photoUrlRef.current) URL.revokeObjectURL(photoUrlRef.current);
     const url = URL.createObjectURL(file);
     photoUrlRef.current = url;
+    setPhotoNatural({ w: 1, h: 1 });
+    setPhotoCrop(DEFAULT_BADGE_CROP);
     setPhotoUrl(url);
     event.target.value = '';
+  }
+
+  function handlePhotoPointerDown(event) {
+    if (!photoUrl || event.button > 0) return;
+    event.preventDefault();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    const frameWidth = photoFrameRef.current?.getBoundingClientRect().width || 120;
+    dragStateRef.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      originX: photoCrop.x,
+      originY: photoCrop.y,
+      frameWidth,
+    };
+    setDraggingPhoto(true);
+  }
+
+  function handlePhotoPointerMove(event) {
+    const drag = dragStateRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    const dxPct = ((event.clientX - drag.startX) / drag.frameWidth) * 100;
+    const dyPct = ((event.clientY - drag.startY) / drag.frameWidth) * 100;
+    updateCrop((prev) => ({
+      zoom: prev.zoom,
+      x: drag.originX + dxPct,
+      y: drag.originY + dyPct,
+    }));
+  }
+
+  function handlePhotoPointerEnd(event) {
+    if (dragStateRef.current?.pointerId === event.pointerId) {
+      dragStateRef.current = null;
+      setDraggingPhoto(false);
+    }
   }
 
   async function renderBadgeBlob() {
@@ -951,10 +1023,14 @@ function BadgeCreator({ enabled }) {
     context.beginPath();
     context.arc(cx, cy, radius, 0, Math.PI * 2);
     context.clip();
-    const scale = Math.max((radius * 2) / userImage.width, (radius * 2) / userImage.height);
-    const drawW = userImage.width * scale;
-    const drawH = userImage.height * scale;
-    context.drawImage(userImage, cx - drawW / 2, cy - drawH / 2, drawW, drawH);
+    const frameDiameter = radius * 2;
+    const baseScale = Math.max(frameDiameter / userImage.width, frameDiameter / userImage.height);
+    const appliedCrop = clampCrop(photoCrop, { w: userImage.width, h: userImage.height });
+    const drawW = userImage.width * baseScale * appliedCrop.zoom;
+    const drawH = userImage.height * baseScale * appliedCrop.zoom;
+    const offsetX = (appliedCrop.x / 100) * frameDiameter;
+    const offsetY = (appliedCrop.y / 100) * frameDiameter;
+    context.drawImage(userImage, cx + offsetX - drawW / 2, cy + offsetY - drawH / 2, drawW, drawH);
     context.restore();
 
     context.beginPath();
@@ -1002,7 +1078,7 @@ function BadgeCreator({ enabled }) {
     link.download = `aws-student-community-day-${badgeType}-badge.png`;
     link.click();
     setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
-    downloadedKeyRef.current = `${badgeType}|${photoUrl}|${name.trim()}`;
+    downloadedKeyRef.current = `${badgeType}|${photoUrl}|${name.trim()}|${photoCrop.zoom.toFixed(2)}|${photoCrop.x.toFixed(1)}|${photoCrop.y.toFixed(1)}`;
     setDownloaded(true);
   }
 
@@ -1039,7 +1115,7 @@ function BadgeCreator({ enabled }) {
 
     try { navigator.clipboard?.writeText(caption); } catch {}
 
-    const badgeKey = `${badgeType}|${photoUrl}|${name.trim()}`;
+    const badgeKey = `${badgeType}|${photoUrl}|${name.trim()}|${photoCrop.zoom.toFixed(2)}|${photoCrop.x.toFixed(1)}|${photoCrop.y.toFixed(1)}`;
     const isAlreadyDownloaded = downloadedKeyRef.current === badgeKey;
 
     if (platform === 'instagram' && typeof navigator !== 'undefined' && navigator.canShare) {
@@ -1073,6 +1149,8 @@ function BadgeCreator({ enabled }) {
     setShareMessage(`Badge PNG ready & caption copied — attach your badge image on ${platformNames[platform]}.`);
   }
 
+  const cropMetrics = getBadgeCoverMetrics(photoNatural, photoCrop.zoom);
+
   return <section id="create-badge" className="badge-section">
     <div className="site-wrap content-section">
       <SectionHeading eyebrow="MAKE IT YOURS" title="Create your" accent="badge." description="Make a badge for AWS Student Community Day Ahmedabad 2026 in three simple steps." enabled={enabled} />
@@ -1091,11 +1169,91 @@ function BadgeCreator({ enabled }) {
             <span className="badge-step-number">01</span>
             <div className="badge-step-content">
               <h3>Upload your photo</h3>
-              <p>Choose a photo to personalize your badge.</p>
+              <p>Choose a photo and adjust zoom or position inside the circle.</p>
               <label className="badge-upload cta secondary">
                 <Upload size={17} />{photoUrl ? 'Change photo' : 'Upload photo'}
                 <input type="file" accept="image/*" onChange={choosePhoto} aria-label="Upload your photo" />
               </label>
+              {photoUrl && (
+                <div className="badge-adjust-panel">
+                  <div className="badge-adjust-head">
+                    <span>Adjust photo in frame</span>
+                    <button
+                      type="button"
+                      className="badge-adjust-reset"
+                      onClick={() => updateCrop(DEFAULT_BADGE_CROP)}
+                    >
+                      <RotateCcw size={13} /> Reset
+                    </button>
+                  </div>
+                  <div className="badge-adjust-row">
+                    <label htmlFor="badge-zoom">Zoom</label>
+                    <div className="badge-zoom-control">
+                      <button
+                        type="button"
+                        className="badge-zoom-step"
+                        aria-label="Zoom out"
+                        disabled={photoCrop.zoom <= 1}
+                        onClick={() => updateCrop((prev) => ({ ...prev, zoom: prev.zoom - 0.15 }))}
+                      >
+                        <ZoomOut size={14} />
+                      </button>
+                      <input
+                        id="badge-zoom"
+                        type="range"
+                        min="1"
+                        max="2.5"
+                        step="0.02"
+                        value={photoCrop.zoom}
+                        onChange={(e) => updateCrop((prev) => ({ ...prev, zoom: Number(e.target.value) }))}
+                      />
+                      <button
+                        type="button"
+                        className="badge-zoom-step"
+                        aria-label="Zoom in"
+                        disabled={photoCrop.zoom >= 2.5}
+                        onClick={() => updateCrop((prev) => ({ ...prev, zoom: prev.zoom + 0.15 }))}
+                      >
+                        <ZoomIn size={14} />
+                      </button>
+                      <span className="badge-adjust-val">{photoCrop.zoom.toFixed(1)}x</span>
+                    </div>
+                  </div>
+                  {(cropMetrics.maxX > 0.5 || cropMetrics.maxY > 0.5) && (
+                    <div className="badge-adjust-axes">
+                      {cropMetrics.maxX > 0.5 && (
+                        <label className="badge-adjust-axis">
+                          <span>Left / Right</span>
+                          <input
+                            type="range"
+                            min={-cropMetrics.maxX}
+                            max={cropMetrics.maxX}
+                            step="0.5"
+                            value={photoCrop.x}
+                            aria-label="Adjust horizontal position"
+                            onChange={(e) => updateCrop((prev) => ({ ...prev, x: Number(e.target.value) }))}
+                          />
+                        </label>
+                      )}
+                      {cropMetrics.maxY > 0.5 && (
+                        <label className="badge-adjust-axis">
+                          <span>Up / Down</span>
+                          <input
+                            type="range"
+                            min={-cropMetrics.maxY}
+                            max={cropMetrics.maxY}
+                            step="0.5"
+                            value={photoCrop.y}
+                            aria-label="Adjust vertical position"
+                            onChange={(e) => updateCrop((prev) => ({ ...prev, y: Number(e.target.value) }))}
+                          />
+                        </label>
+                      )}
+                    </div>
+                  )}
+                  <p className="badge-adjust-hint">Tip: Drag directly inside the circle on the preview to position your photo.</p>
+                </div>
+              )}
             </div>
           </div>
           <div className="badge-step">
@@ -1133,7 +1291,42 @@ function BadgeCreator({ enabled }) {
         <Reveal enabled={enabled} className="badge-preview-wrap">
           <div className={'badge-preview badge-preview-' + badgeType} aria-label={'Live ' + badgeType + ' badge preview'}>
             <img className="badge-preview-bg" src="/assets/badge-bg-2026.jpg" alt="" aria-hidden="true" />
-            <div className="badge-preview-photo">{photoUrl ? <img src={photoUrl} alt="Badge photo preview" /> : <ImagePlus size={36} aria-hidden="true" />}</div>
+            <div
+              ref={photoFrameRef}
+              className={
+                'badge-preview-photo' +
+                (photoUrl ? ' is-editable' : '') +
+                (draggingPhoto ? ' is-dragging' : '')
+              }
+              onPointerDown={handlePhotoPointerDown}
+              onPointerMove={handlePhotoPointerMove}
+              onPointerUp={handlePhotoPointerEnd}
+              onPointerCancel={handlePhotoPointerEnd}
+              title={photoUrl ? 'Drag to position your photo' : undefined}
+            >
+              {photoUrl ? (
+                <img
+                  src={photoUrl}
+                  alt="Badge photo preview"
+                  draggable={false}
+                  onLoad={(e) => {
+                    const { naturalWidth, naturalHeight } = e.currentTarget;
+                    if (naturalWidth && naturalHeight) {
+                      const nextNatural = { w: naturalWidth, h: naturalHeight };
+                      setPhotoNatural(nextNatural);
+                      setPhotoCrop((prev) => clampCrop(prev, nextNatural));
+                    }
+                  }}
+                  style={{
+                    width: `${cropMetrics.basePctW * photoCrop.zoom}%`,
+                    height: `${cropMetrics.basePctH * photoCrop.zoom}%`,
+                    transform: `translate(calc(-50% + ${photoCrop.x}%), calc(-50% + ${photoCrop.y}%))`,
+                  }}
+                />
+              ) : (
+                <ImagePlus size={36} aria-hidden="true" />
+              )}
+            </div>
             <p className="badge-preview-name">{name.trim() || 'Your name here'}</p>
             {badgeType === 'volunteer' && (
               <svg className="badge-preview-ribbon-svg" viewBox="0 0 761 952" aria-hidden="true">
@@ -1224,6 +1417,118 @@ function Gallery({ enabled }) {
       </div>}
     </dialog>
   </section>;
+}
+
+function CallFor({ enabled }) {
+  return (
+    <section id="call-for" className="call-section">
+      <div className="site-wrap content-section">
+        <SectionHeading
+          eyebrow="GET INVOLVED"
+          title="Be part of the"
+          accent="community."
+          description="Apply to contribute to AWS Student Community Day Ahmedabad 2026 as a volunteer, speaker, sponsor, campus ambassador, or community partner."
+          enabled={enabled}
+        />
+        <div className="call-grid">
+          {callForRoles.map((role, i) => {
+            const stopCardFlip = (event) => {
+              event.stopPropagation();
+            };
+
+            const frontFace = (
+              <div className="call-flip-front">
+                <div className="call-flip-poster">
+                  <img src={role.image} alt={role.title + ' poster'} loading="lazy" />
+                </div>
+                <div className="call-flip-front-foot">
+                  <div className="call-flip-title-row">
+                    <h4>{role.title}</h4>
+                    <span className="speaker-flip-cue">
+                      <RotateCw size={12} aria-hidden="true" /> Flip
+                    </span>
+                  </div>
+                  <a
+                    className="cta small call-flip-cta"
+                    href={role.href}
+                    target="_blank"
+                    rel="noreferrer"
+                    onClick={stopCardFlip}
+                    onPointerDown={stopCardFlip}
+                  >
+                    {role.cta} <ArrowUpRight size={15} />
+                  </a>
+                </div>
+              </div>
+            );
+
+            const backFace = (
+              <div className="speaker-flip-back">
+                <img className="speaker-flip-ghost" src={role.image} alt="" aria-hidden="true" loading="lazy" />
+                <div className="speaker-flip-back-inner">
+                  <div className="speaker-flip-top">
+                    <span className="speaker-flip-badge">Open Call</span>
+                    <span className="speaker-flip-cue">
+                      <RotateCw size={12} aria-hidden="true" /> Back
+                    </span>
+                  </div>
+                  <div className="speaker-flip-back-head">
+                    <h4>{role.title}</h4>
+                    <p className="speaker-flip-back-role">AWS SCD Ahmedabad 2026</p>
+                  </div>
+                  <div className="speaker-flip-topic-box">
+                    <span>ABOUT THIS ROLE</span>
+                    <p className="call-flip-desc">{role.description}</p>
+                  </div>
+                  <div className="speaker-flip-back-foot call-flip-back-actions">
+                    <a
+                      className="cta small call-flip-cta"
+                      href={role.href}
+                      target="_blank"
+                      rel="noreferrer"
+                      onClick={stopCardFlip}
+                      onPointerDown={stopCardFlip}
+                    >
+                      {role.cta} <ArrowUpRight size={15} />
+                    </a>
+                  </div>
+                </div>
+              </div>
+            );
+
+            return (
+              <Reveal key={role.id} enabled={enabled} delay={(i % 3) * 0.06} className="call-flip-slot">
+                <FlipCard
+                  front={frontFace}
+                  back={backFace}
+                  axis="y"
+                  flipOnClick
+                  draggable
+                  tilt
+                  tiltMax={10}
+                  glare
+                  glareOpacity={0.2}
+                  hoverScale={1.025}
+                  perspective={1100}
+                  stiffness={170}
+                  damping={20}
+                  width="100%"
+                  height={390}
+                  radius={18}
+                  background="#082235"
+                  color="#fff1cf"
+                  shadow
+                  shadowColor="#0b2c43"
+                  shadowOpacity={0.35}
+                  ariaLabel={`${role.title}. Click or press Enter to flip for details, or open the application form.`}
+                />
+              </Reveal>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  );
 }
 
 function QuestionFormSection({ enabled }) {
@@ -1427,6 +1732,7 @@ function PublicSite({ enabled }) {
       <Community enabled={enabled} section={siteContent.community} />
       <BadgeCreator enabled={enabled} />
       <Gallery enabled={enabled} />
+      <CallFor enabled={enabled} />
       <Venue enabled={enabled} saveDate={saveDate} />
     </main>
     <footer className="site-footer" id="contact">

@@ -94,3 +94,46 @@ export const sessions = [
     "description": "Collect your swags and share a final cup."
   }
 ];
+
+export const callForRoles = [
+  {
+    id: 'volunteer',
+    title: 'Call for Volunteers',
+    cta: 'Apply as Volunteer',
+    description: 'Be the force behind the experience — connect with AWS professionals, earn a certificate, and build leadership skills.',
+    image: '/assets/call-volunteer.jpg',
+    href: 'https://docs.google.com/forms/d/e/1FAIpQLSftlT8A9elri5Q2eq0UltYjKNsf5y1k8zWhdPcKMbZO0Qk1Nw/viewform'
+  },
+  {
+    id: 'speaker',
+    title: 'Call for Speaker',
+    cta: 'Apply as Speaker',
+    description: 'Share your expertise, inspire young minds, and spark new perspectives on the AWS SCD Ahmedabad stage.',
+    image: '/assets/call-speaker.jpg',
+    href: 'https://docs.google.com/forms/d/e/1FAIpQLScIBPR-_gyX6ovJkxhK2jbnfTUdIq_BsG6KK4fXKMAt2rE6OQ/viewform'
+  },
+  {
+    id: 'sponsor',
+    title: 'Call for Sponsor',
+    cta: 'Become a Sponsor',
+    description: 'Showcase your brand, connect with innovative student builders, and support thought leadership across the community.',
+    image: '/assets/call-sponsor.jpg',
+    href: 'https://docs.google.com/forms/d/e/1FAIpQLSchzdPWA1neiEuG6nUvDt2EYpZXfmoQ2AzanLTh83mLW4eicQ/viewform?usp=send_form'
+  },
+  {
+    id: 'ambassador',
+    title: 'Call for Ambassador',
+    cta: 'Apply as Ambassador',
+    description: 'Represent AWS SCD Ahmedabad 2026 on your campus, learn from industry experts, and lead student engagement.',
+    image: '/assets/call-ambassador.jpg',
+    href: 'https://docs.google.com/forms/d/e/1FAIpQLSeBYMJpD12snGU7zlB7K6FFg3-jPDqKTtyoM7yED-j4J0CRKg/viewform'
+  },
+  {
+    id: 'partner',
+    title: 'Call for Community Partner',
+    cta: 'Partner With Us',
+    description: 'Expand your community reach, connect with cloud enthusiasts, and empower future builders across Gujarat.',
+    image: '/assets/call-partner.jpg',
+    href: 'https://docs.google.com/forms/d/e/1FAIpQLSdabknQ3EURPEK_fo3PacgdAFEJ7ZPlMuVgoCT4emg56EiTtA/viewform'
+  }
+];
