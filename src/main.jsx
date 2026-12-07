@@ -931,7 +931,7 @@ function BadgeCreator({ enabled }) {
     const sx = canvas.width / 761;
     const sy = canvas.height / 952;
     const isVolunteer = badgeType === 'volunteer';
-    const ringColor = isVolunteer ? '#0f3754' : '#f7941d';
+    const ringColor = '#f7941d';
 
     const cx = 600;
     const cy = 615;
@@ -980,29 +980,15 @@ function BadgeCreator({ enabled }) {
     context.restore();
 
     if (isVolunteer) {
-      const drawPoly = (pts, fill) => {
-        context.beginPath();
-        context.moveTo(pts[0][0] * sx, pts[0][1] * sy);
-        for (let i = 1; i < pts.length; i += 1) {
-          context.lineTo(pts[i][0] * sx, pts[i][1] * sy);
-        }
-        context.closePath();
-        context.fillStyle = fill;
-        context.fill();
-      };
-      drawPoly([[135, 624], [235, 624], [235, 697], [135, 697], [162, 660.5]], '#0f3754');
-      drawPoly([[626, 624], [526, 624], [526, 697], [626, 697], [599, 660.5]], '#0f3754');
-      drawPoly([[194, 674], [235, 674], [235, 697]], '#071e30');
-      drawPoly([[567, 674], [526, 674], [526, 697]], '#071e30');
-      context.fillStyle = '#0f3754';
-      context.fillRect(194 * sx, 604 * sy, 373 * sx, 70 * sy);
+      context.fillStyle = '#fa9b03';
+      context.fillRect(206 * sx, 612 * sy, 349 * sx, 54 * sy);
 
       context.save();
       context.textAlign = 'center';
       context.textBaseline = 'middle';
-      context.fillStyle = '#ffffff';
-      context.font = `600 ${Math.round(33 * sy)}px Georgia, "Times New Roman", serif`;
-      context.fillText('I am Volunteering', 380.5 * sx, 640 * sy);
+      context.fillStyle = '#fffdf8';
+      context.font = `600 ${Math.round(31 * sy)}px Georgia, "Times New Roman", serif`;
+      context.fillText('I am Volunteering', 380.5 * sx, 639.5 * sy);
       context.restore();
     }
 
@@ -1151,12 +1137,8 @@ function BadgeCreator({ enabled }) {
             <p className="badge-preview-name">{name.trim() || 'Your name here'}</p>
             {badgeType === 'volunteer' && (
               <svg className="badge-preview-ribbon-svg" viewBox="0 0 761 952" aria-hidden="true">
-                <polygon points="135,624 235,624 235,697 135,697 162,660.5" fill="#0f3754" />
-                <polygon points="626,624 526,624 526,697 626,697 599,660.5" fill="#0f3754" />
-                <polygon points="194,674 235,674 235,697" fill="#071e30" />
-                <polygon points="567,674 526,674 526,697" fill="#071e30" />
-                <rect x="194" y="604" width="373" height="70" fill="#0f3754" />
-                <text x="380.5" y="649" textAnchor="middle" fill="#ffffff" fontFamily="Georgia, 'Times New Roman', serif" fontSize="33" fontWeight="600">I am Volunteering</text>
+                <rect x="206" y="612" width="349" height="54" rx="2" fill="#fa9b03" />
+                <text x="380.5" y="648" textAnchor="middle" fill="#fffdf8" fontFamily="Georgia, 'Times New Roman', serif" fontSize="31" fontWeight="600">I am Volunteering</text>
               </svg>
             )}
           </div>

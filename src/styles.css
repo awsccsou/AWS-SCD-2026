@@ -1747,10 +1747,6 @@ button:disabled {
   text-align: center;
 }
 
-.badge-preview-volunteer {
-  --badge-accent: #0f3754;
-}
-
 .badge-preview-bg {
   position: absolute;
   inset: 0;
