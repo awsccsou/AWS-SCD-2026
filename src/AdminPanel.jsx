@@ -22,6 +22,7 @@ import {
   Lock,
   LogOut,
   Maximize2,
+  Menu,
   Mic,
   Minimize2,
   Plus,
@@ -152,11 +153,26 @@ const EMPTY_FORMS = {
   },
 };
 
-function AdminHeader({ session, onLogout, onExport }) {
+function AdminHeader({ session, onLogout, onExport, enabled }) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuBtnRef = useRef(null);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (event) => {
+      if (event.key === 'Escape') {
+        setMenuOpen(false);
+        menuBtnRef.current?.focus();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [menuOpen]);
+
   return (
     <header className="site-header admin-header">
       <div className="site-wrap nav-inner flex items-center justify-between">
-        <a className="brand flex items-center" href="/" aria-label="Return to AWS Student Community Day site">
+        <a className="brand flex items-center" href="/" aria-label="Return to AWS Student Community Day site" onClick={() => setMenuOpen(false)}>
           <img className="university-logo" src={asset('silver-oak-logo.png')} alt="Silver Oak University" />
           <span className="brand-divider" />
           <img
@@ -184,7 +200,66 @@ function AdminHeader({ session, onLogout, onExport }) {
             </>
           )}
         </div>
+
+        <button
+          type="button"
+          ref={menuBtnRef}
+          className="scene-button admin-menu-btn"
+          aria-label={menuOpen ? 'Close admin menu' : 'Open admin menu'}
+          aria-expanded={menuOpen}
+          aria-controls="admin-mobile-menu"
+          onClick={() => setMenuOpen((prev) => !prev)}
+        >
+          {menuOpen ? <X size={19} /> : <Menu size={19} />}
+        </button>
       </div>
+
+      <AnimatePresence initial={false}>
+        {menuOpen && (
+          <motion.nav
+            id="admin-mobile-menu"
+            className="admin-mobile-drawer"
+            aria-label="Admin mobile menu"
+            initial={enabled ? { opacity: 0, y: -10 } : false}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: enabled ? 0.18 : 0 }}
+          >
+            <span className="community-status admin-badge">
+              <span aria-hidden="true" /> {session ? `Signed in · ${session.username}` : 'Admin Console'}
+            </span>
+            <a className="admin-drawer-item" href="/" onClick={() => setMenuOpen(false)}>
+              <span>Live Site</span>
+              <ArrowLeft size={16} />
+            </a>
+            {session && (
+              <>
+                <button
+                  type="button"
+                  className="admin-drawer-item"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    onExport();
+                  }}
+                >
+                  <span>Export JSON</span>
+                  <Download size={16} />
+                </button>
+                <button
+                  type="button"
+                  className="cta small admin-drawer-signout"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    onLogout();
+                  }}
+                >
+                  <LogOut size={15} /> Sign out
+                </button>
+              </>
+            )}
+          </motion.nav>
+        )}
+      </AnimatePresence>
     </header>
   );
 }
@@ -2128,6 +2203,7 @@ export function AdminPanel({ enabled }) {
     <div id="top" className="admin-page-root">
       <AdminHeader
         session={session}
+        enabled={enabled}
         onLogout={handleLogout}
         onExport={() => {
           exportSiteContentJson(content);
