@@ -814,7 +814,9 @@ function Sponsors({ enabled, section }) {
                 parallax={0.35}
                 hoverSpread={0.12}
                 dim={0.3}
-                autoplay={false}
+                autoplay={false
+          
+                }
                 draggable
                 theme="scd"
                 ariaLabel={`${sponsor.name} sponsor card stack. Click the back card to swap between logo and details.`}

@@ -39,7 +39,7 @@ export const SECTION_META = {
     label: 'Community Partners',
     singular: 'Community Partner',
     mainTitle: 'Community partners',
-    description: 'Manage AWS user groups, student clubs, and partner communities.',
+    description: 'Manage AWS user groups, student clubs and partner communities.',
   },
 };
 
