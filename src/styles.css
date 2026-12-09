@@ -2210,6 +2210,30 @@ button:disabled {
   padding-top: 6px;
 }
 
+.community-flip-poster {
+  background: #fffdf8;
+}
+
+.community-flip-poster img {
+  object-fit: contain;
+  object-position: center;
+}
+
+.community-flip-foot .call-flip-title-row {
+  margin-bottom: 4px;
+}
+
+.community-flip-subtitle {
+  margin: 0;
+  color: #c5d5dd;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .venue-section {
   background: #efddaf;
   border-block: 1px solid var(--line);

@@ -674,24 +674,24 @@ function Community({ enabled, section }) {
               .join('');
 
             const frontFace = (
-              <div className="speaker-flip-front">
-                {partner.logoUrl ? (
-                  <img className="speaker-flip-photo" src={partner.logoUrl} alt={partner.name} loading="lazy" />
-                ) : (
-                  <div className="speaker-flip-monogram" aria-hidden="true">
-                    <span>{initials}</span>
-                  </div>
-                )}
-                <div className="speaker-flip-scrim" aria-hidden="true" />
-                <div className="speaker-flip-top">
-                  <span className="speaker-flip-badge">{partner.type || 'Partner'}</span>
-                  <span className="speaker-flip-cue">
-                    <RotateCw size={12} aria-hidden="true" /> Flip
-                  </span>
+              <div className="call-flip-front community-flip-front">
+                <div className="call-flip-poster community-flip-poster">
+                  {partner.logoUrl ? (
+                    <img src={partner.logoUrl} alt={partner.name} loading="lazy" />
+                  ) : (
+                    <div className="speaker-flip-monogram" aria-hidden="true">
+                      <span>{initials}</span>
+                    </div>
+                  )}
                 </div>
-                <div className="speaker-flip-front-copy">
-                  <h4>{partner.name}</h4>
-                  {subtitle && <p>{subtitle}</p>}
+                <div className="call-flip-front-foot community-flip-foot">
+                  <div className="call-flip-title-row">
+                    <h4>{partner.name}</h4>
+                    <span className="speaker-flip-cue">
+                      <RotateCw size={12} aria-hidden="true" /> Flip
+                    </span>
+                  </div>
+                  {subtitle && <p className="community-flip-subtitle">{subtitle}</p>}
                 </div>
               </div>
             );
@@ -727,6 +727,8 @@ function Community({ enabled, section }) {
                         href={partner.websiteUrl}
                         target="_blank"
                         rel="noreferrer"
+                        onClick={(e) => e.stopPropagation()}
+                        onPointerDown={(e) => e.stopPropagation()}
                       >
                         Visit community <ArrowUpRight size={14} />
                       </a>

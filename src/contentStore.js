@@ -146,7 +146,7 @@ export function generateItemId(prefix) {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
 }
 
-export async function compressImageFile(file, maxDimension = 420) {
+export async function compressImageFile(file, maxDimension = 640) {
   if (!file || !file.type.startsWith('image/')) {
     throw new Error('Please choose a valid image file.');
   }
