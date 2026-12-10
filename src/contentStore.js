@@ -3,7 +3,7 @@ import defaultContent from './site-content.json';
 export const CONTENT_STORAGE_KEY = 'aws_scd_2026_content_v1';
 const CONTENT_EVENT = 'scd-content-updated';
 
-export const SECTION_KEYS = ['tracks', 'schedule', 'speakers', 'sponsors', 'community'];
+export const SECTION_KEYS = ['tracks', 'schedule', 'speakers', 'community'];
 
 export const SECTION_META = {
   tracks: {
@@ -26,13 +26,6 @@ export const SECTION_META = {
     singular: 'Speaker',
     mainTitle: 'Speakers',
     description: 'Manage keynote and track speakers shown in the Speakers section.',
-  },
-  sponsors: {
-    key: 'sponsors',
-    label: 'Sponsors',
-    singular: 'Sponsor',
-    mainTitle: 'Sponsors',
-    description: 'Manage event sponsors and their sponsorship tiers.',
   },
   community: {
     key: 'community',

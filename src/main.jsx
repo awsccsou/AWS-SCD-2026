@@ -6,7 +6,6 @@ import { callForRoles, photos } from './event-data';
 import { getPublishedItems, loadSiteContent, subscribeSiteContent } from './contentStore';
 import { submitQaQuestion } from './qaSheet';
 import { CloudBackdrop, resetTrackTilt, ScrollKite, tiltTrack, TrackAnimation, TrackNetwork } from './event-motion';
-import CardSwap, { Card } from './CardSwap';
 import FlipCard from './FlipCard';
 import { ScdBot } from './ScdBot';
 import './styles.css';
@@ -15,7 +14,7 @@ const AdminPanel = lazy(() => import('./AdminPanel').then((mod) => ({ default: m
 const adminRoutePath = ('/' + (import.meta.env.VITE_ADMIN_PATH || 'adscd')).replace(/\/+/g, '/').replace(/\/+$/, '').toLowerCase();
 const isAdminPath = () => window.location.pathname.replace(/\/+$/, '').toLowerCase() === adminRoutePath;
 
-const navigation = [['the-day', 'The Experience'], ['tracks', 'Tracks'], ['lineup', 'Schedule'], ['speakers', 'Speakers'], ['sponsors', 'Sponsors'], ['community', 'Community Partners'], ['glimpses', 'Glimpses'], ['create-badge', 'Get Badge'], ['call-for', 'Get Involved'], ['venue', 'Venue']];
+const navigation = [['the-day', 'The Experience'], ['tracks', 'Tracks'], ['lineup', 'Schedule'], ['speakers', 'Speakers'], ['community', 'Community Partners'], ['glimpses', 'Glimpses'], ['create-badge', 'Get Badge'], ['call-for', 'Get Involved'], ['venue', 'Venue']];
 const headerNavigation = navigation;
 const asset = name => '/assets/' + name;
 const mapUrl = 'https://www.google.com/maps/search/?api=1&query=Silver+Oak+University+Ahmedabad+Gujarat';
@@ -767,121 +766,6 @@ function Community({ enabled, section }) {
               </Reveal>
             );
           })}
-        </div>
-      )}
-    </div>
-  </section>;
-}
-
-function Sponsors({ enabled, section }) {
-  const items = getPublishedItems(section);
-  return <section id="sponsors" className="community-section sponsor-section">
-    <div className="site-wrap content-section">
-      <SectionHeading
-        eyebrow="OUR SPONSORS"
-        title="Powered by"
-        accent="our sponsors."
-        description={items.length > 0 ? 'Click the card behind each sponsor (or drag) to swap between their logo and details.' : 'Meet the organizations supporting AWS Student Community Day Ahmedabad 2026.'}
-        enabled={enabled}
-      />
-      {items.length === 0 ? (
-        <div className="community-grid">
-          <Reveal enabled={enabled}>
-            <article className="community-card">
-              <span className="community-icon"><Cloud size={23} aria-hidden="true" /></span>
-              <div className="community-card-copy">
-                <h3>Sponsors</h3>
-                <span className="community-status"><span aria-hidden="true" /> Revealing soon</span>
-              </div>
-            </article>
-          </Reveal>
-        </div>
-      ) : (
-        <div className="revealed-sponsors-grid">
-          {items.map((sponsor, i) => (
-            <Reveal key={sponsor.id || sponsor.name + i} enabled={enabled} delay={(i % 3) * 0.06} className="sponsor-swap-slot">
-              <CardSwap
-                width={440}
-                height={320}
-                cardDistance={40}
-                verticalDistance={58}
-                depth={80}
-                skewAmount={-3.5}
-                visibleCards={2}
-                cardRadius={18}
-                speed={1.1}
-                bounce={0.28}
-                parallax={0.35}
-                hoverSpread={0.12}
-                dim={0.3}
-                autoplay={false
-          
-                }
-                draggable
-                theme="scd"
-                ariaLabel={`${sponsor.name} sponsor card stack. Click the back card to swap between logo and details.`}
-              >
-                <Card customClass="sponsor-swap-logo-card">
-                  <div className="card-swap-item">
-                    <div className="card-swap-head">
-                      <div className="card-swap-head-left">
-                        <span className="card-swap-icon" aria-hidden="true"><Cloud size={14} /></span>
-                        <span className="card-swap-title">{sponsor.name}</span>
-                      </div>
-                      <button type="button" className="sponsor-swap-chip" data-swap-next>
-                        Details <ArrowRight size={12} />
-                      </button>
-                    </div>
-                    <div className="card-swap-media">
-                      {sponsor.logoUrl ? (
-                        <img src={sponsor.logoUrl} alt={sponsor.name} draggable={false} loading="lazy" />
-                      ) : (
-                        <div className="sponsor-swap-fallback">
-                          <span>{(sponsor.name || '?').slice(0, 2).toUpperCase()}</span>
-                          <strong>{sponsor.name}</strong>
-                          {sponsor.tier && <em>{sponsor.tier}</em>}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </Card>
-
-                <Card customClass="sponsor-swap-detail-card">
-                  <div className="card-swap-item sponsor-swap-detail-item">
-                    <div className="card-swap-head">
-                      <div className="card-swap-head-left">
-                        <span className="card-swap-icon" aria-hidden="true"><Sparkles size={14} /></span>
-                        <span className="card-swap-title">
-                          {sponsor.tier ? `Details · ${sponsor.tier}` : 'Sponsor Details'}
-                        </span>
-                      </div>
-                      <span className="sponsor-swap-tier-dot" aria-hidden="true" />
-                    </div>
-                    <div className="sponsor-swap-detail-body">
-                      {sponsor.tier && <span className="sponsor-swap-pill">{sponsor.tier}</span>}
-                      <h4>{sponsor.name}</h4>
-                      <p>{sponsor.description || 'Supporting student cloud builders at AWS Student Community Day Ahmedabad 2026.'}</p>
-                      <div className="sponsor-swap-detail-foot">
-                        <button type="button" className="sponsor-swap-back-btn" data-swap-next>
-                          <ArrowLeft size={12} /> Logo
-                        </button>
-                        {sponsor.websiteUrl && (
-                          <a
-                            className="revealed-link dark-link"
-                            href={sponsor.websiteUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                          >
-                            Visit sponsor <ArrowUpRight size={14} />
-                          </a>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                </Card>
-              </CardSwap>
-            </Reveal>
-          ))}
         </div>
       )}
     </div>
@@ -1732,7 +1616,6 @@ function PublicSite({ enabled }) {
       <Tracks enabled={enabled} section={siteContent.tracks} />
       <Schedule enabled={enabled} section={siteContent.schedule} />
       <Speakers enabled={enabled} section={siteContent.speakers} />
-      <Sponsors enabled={enabled} section={siteContent.sponsors} />
       <Community enabled={enabled} section={siteContent.community} />
       <BadgeCreator enabled={enabled} />
       <Gallery enabled={enabled} />

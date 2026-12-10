@@ -84,7 +84,6 @@ const SECTION_ICONS = {
   tracks: Sparkles,
   schedule: CalendarDays,
   speakers: Mic,
-  sponsors: Cloud,
   community: Users,
 };
 
@@ -133,14 +132,6 @@ const EMPTY_FORMS = {
     bio: '',
     avatarUrl: '',
     linkedinUrl: '',
-    published: true,
-  },
-  sponsors: {
-    name: '',
-    tier: 'Gold Sponsor',
-    description: '',
-    logoUrl: '',
-    websiteUrl: '',
     published: true,
   },
   community: {
@@ -367,7 +358,7 @@ function AdminLogin({ enabled, onSuccess }) {
                 </div>
               </div>
               <p className="admin-login-subtitle">
-                Sign in to manage Speakers, Sponsors, Community Partners, and attendee Questions.
+                Sign in to manage Tracks, Schedule, Speakers, Community Partners, and attendee Questions.
               </p>
             </div>
 
@@ -927,67 +918,6 @@ function SectionManager({ sectionKey, sectionData, onUpdateSection, showToast })
             </>
           )}
 
-          {sectionKey === 'sponsors' && (
-            <>
-              <div className="admin-field">
-                <label htmlFor="spon-name">Sponsor Name *</label>
-                <input
-                  id="spon-name"
-                  className="admin-input"
-                  type="text"
-                  value={form.name}
-                  onChange={(e) => setField('name', e.target.value)}
-                  placeholder="e.g., Amazon Web Services"
-                  required
-                />
-              </div>
-              <div className="admin-field">
-                <label htmlFor="spon-tier">Sponsorship Tier</label>
-                <select
-                  id="spon-tier"
-                  className="admin-input"
-                  value={form.tier}
-                  onChange={(e) => setField('tier', e.target.value)}
-                >
-                  <option value="Title Sponsor">Title Sponsor</option>
-                  <option value="Platinum Sponsor">Platinum Sponsor</option>
-                  <option value="Gold Sponsor">Gold Sponsor</option>
-                  <option value="Silver Sponsor">Silver Sponsor</option>
-                  <option value="In-Kind Partner">In-Kind Partner</option>
-                  <option value="Community Supporter">Community Supporter</option>
-                </select>
-              </div>
-              <div className="admin-field">
-                <label htmlFor="spon-desc">Short Description</label>
-                <textarea
-                  id="spon-desc"
-                  className="admin-input admin-textarea"
-                  rows={2}
-                  value={form.description}
-                  onChange={(e) => setField('description', e.target.value)}
-                  placeholder="Supporting student cloud builders across Gujarat..."
-                />
-              </div>
-              <ImageField
-                label="Sponsor Logo"
-                value={form.logoUrl}
-                onChange={(val) => setField('logoUrl', val)}
-                hint="PNG or SVG with transparent background recommended."
-              />
-              <div className="admin-field">
-                <label htmlFor="spon-url">Website URL</label>
-                <input
-                  id="spon-url"
-                  className="admin-input"
-                  type="url"
-                  value={form.websiteUrl}
-                  onChange={(e) => setField('websiteUrl', e.target.value)}
-                  placeholder="https://..."
-                />
-              </div>
-            </>
-          )}
-
           {sectionKey === 'community' && (
             <>
               <div className="admin-field">
@@ -1129,9 +1059,7 @@ function SectionManager({ sectionKey, sectionData, onUpdateSection, showToast })
                       ? [[item.start, item.end].filter(Boolean).join(' – '), item.description].filter(Boolean).join(' · ')
                       : sectionKey === 'speakers'
                         ? [item.role, item.company, item.topic].filter(Boolean).join(' · ')
-                        : sectionKey === 'sponsors'
-                          ? [item.tier, item.description].filter(Boolean).join(' · ')
-                          : [item.type, item.city].filter(Boolean).join(' · ');
+                        : [item.type, item.city].filter(Boolean).join(' · ');
                 const thumb = item.avatarUrl || item.logoUrl;
                 const isPublished = item.published !== false;
 
