@@ -1,7 +1,10 @@
+import { collection, doc, onSnapshot, setDoc } from 'firebase/firestore';
 import defaultContent from './site-content.json';
+import { db } from './firebase';
 
 export const CONTENT_STORAGE_KEY = 'aws_scd_2026_content_v1';
 const CONTENT_EVENT = 'scd-content-updated';
+const CLOUD_SYNC_EVENT = 'scd-cloud-sync';
 
 export const SECTION_KEYS = ['tracks', 'schedule', 'speakers', 'community'];
 
@@ -70,6 +73,48 @@ export function normalizeSiteContent(raw) {
   return normalized;
 }
 
+let cloudSyncStatus = { state: 'idle', error: '' };
+let pendingWrites = 0;
+
+function emitCloudStatus(next) {
+  cloudSyncStatus = next;
+  window.dispatchEvent(new CustomEvent(CLOUD_SYNC_EVENT, { detail: next }));
+}
+
+export function subscribeCloudSyncStatus(onChange) {
+  onChange(cloudSyncStatus);
+  const handler = (event) => onChange(event.detail || cloudSyncStatus);
+  window.addEventListener(CLOUD_SYNC_EVENT, handler);
+  return () => window.removeEventListener(CLOUD_SYNC_EVENT, handler);
+}
+
+async function pushSectionsToCloud(content, keys) {
+  if (!keys.length) return;
+  pendingWrites += 1;
+  emitCloudStatus({ state: 'saving', error: '' });
+  try {
+    await Promise.all(
+      keys.map((key) =>
+        setDoc(doc(db, 'siteContent', key), {
+          revealed: Boolean(content[key]?.revealed),
+          items: Array.isArray(content[key]?.items) ? content[key].items : [],
+          updatedAt: content.updatedAt || new Date().toISOString(),
+        })
+      )
+    );
+    pendingWrites = Math.max(0, pendingWrites - 1);
+    if (pendingWrites === 0) {
+      emitCloudStatus({ state: 'synced', error: '' });
+    }
+  } catch (err) {
+    pendingWrites = Math.max(0, pendingWrites - 1);
+    emitCloudStatus({
+      state: 'error',
+      error: err?.message || 'Cloud sync failed. Check internet connection.',
+    });
+  }
+}
+
 export function loadSiteContent() {
   try {
     const saved = window.localStorage.getItem(CONTENT_STORAGE_KEY);
@@ -80,13 +125,22 @@ export function loadSiteContent() {
   }
 }
 
-export function saveSiteContent(content) {
+export function saveSiteContent(content, { syncAll = false } = {}) {
+  const previous = loadSiteContent();
   const next = normalizeSiteContent({
     ...content,
     updatedAt: new Date().toISOString(),
   });
   window.localStorage.setItem(CONTENT_STORAGE_KEY, JSON.stringify(next));
   window.dispatchEvent(new CustomEvent(CONTENT_EVENT, { detail: next }));
+
+  const keysToSync = syncAll
+    ? SECTION_KEYS
+    : SECTION_KEYS.filter(
+        (key) => JSON.stringify(previous[key]) !== JSON.stringify(next[key])
+      );
+  void pushSectionsToCloud(next, keysToSync.length > 0 ? keysToSync : SECTION_KEYS);
+
   return next;
 }
 
@@ -94,6 +148,7 @@ export function resetSiteContent() {
   window.localStorage.removeItem(CONTENT_STORAGE_KEY);
   const fresh = cloneDefaults();
   window.dispatchEvent(new CustomEvent(CONTENT_EVENT, { detail: fresh }));
+  void pushSectionsToCloud(fresh, SECTION_KEYS);
   return fresh;
 }
 
@@ -108,9 +163,51 @@ export function subscribeSiteContent(onChange) {
   };
   window.addEventListener(CONTENT_EVENT, handleCustom);
   window.addEventListener('storage', handleStorage);
+
+  const unsubscribeCloud = onSnapshot(
+    collection(db, 'siteContent'),
+    (snapshot) => {
+      if (snapshot.empty) {
+        emitCloudStatus({ state: 'synced', error: '' });
+        return;
+      }
+      const merged = loadSiteContent();
+      let changed = false;
+      snapshot.forEach((docSnap) => {
+        if (!SECTION_KEYS.includes(docSnap.id)) return;
+        const data = docSnap.data();
+        merged[docSnap.id] = {
+          revealed: Boolean(data?.revealed),
+          items: Array.isArray(data?.items) ? data.items : [],
+        };
+        if (typeof data?.updatedAt === 'string') {
+          merged.updatedAt = data.updatedAt;
+        }
+        changed = true;
+      });
+      if (changed) {
+        const normalized = normalizeSiteContent(merged);
+        try {
+          window.localStorage.setItem(CONTENT_STORAGE_KEY, JSON.stringify(normalized));
+        } catch {}
+        onChange(normalized);
+      }
+      if (!snapshot.metadata.hasPendingWrites && pendingWrites === 0) {
+        emitCloudStatus({ state: 'synced', error: '' });
+      }
+    },
+    (err) => {
+      emitCloudStatus({
+        state: 'error',
+        error: err?.message || 'Unable to connect to live cloud sync.',
+      });
+    }
+  );
+
   return () => {
     window.removeEventListener(CONTENT_EVENT, handleCustom);
     window.removeEventListener('storage', handleStorage);
+    unsubscribeCloud();
   };
 }
 

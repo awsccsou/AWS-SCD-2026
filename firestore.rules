@@ -1,0 +1,9 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /siteContent/{sectionId} {
+      allow read: if true;
+      allow write: if request.resource.data.keys().hasAll(['revealed', 'items']) && request.resource.data.revealed is bool && request.resource.data.items is list;
+    }
+  }
+}
