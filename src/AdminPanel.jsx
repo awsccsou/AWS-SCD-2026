@@ -63,6 +63,7 @@ import {
   saveSiteContent,
   SECTION_KEYS,
   SECTION_META,
+  subscribeCloudSyncStatus,
   subscribeSiteContent,
 } from './contentStore';
 import {
@@ -2030,6 +2031,7 @@ function QuestionsSheetTab({ sheetState, loadingCount, onRefreshCount, showToast
 export function AdminPanel({ enabled }) {
   const [session, setSession] = useState(() => getAdminSession());
   const [content, setContent] = useState(() => loadSiteContent());
+  const [cloudStatus, setCloudStatus] = useState({ state: 'idle', error: '' });
   const [activeTab, setActiveTab] = useState('tracks');
   const [toast, setToast] = useState('');
   const [sheetState, setSheetState] = useState({
@@ -2073,6 +2075,9 @@ export function AdminPanel({ enabled }) {
     });
   }, [session]);
 
+  useEffect(() => subscribeSiteContent(setContent), []);
+  useEffect(() => subscribeCloudSyncStatus(setCloudStatus), []);
+
   useEffect(() => () => window.clearTimeout(toastTimer.current), []);
 
   function showToast(message) {
@@ -2095,7 +2100,7 @@ export function AdminPanel({ enabled }) {
     if (alreadySaved) {
       setContent(nextContent);
     } else {
-      setContent(saveSiteContent(nextContent));
+      setContent(saveSiteContent(nextContent, { syncAll: true }));
     }
   }
 
@@ -2161,6 +2166,20 @@ export function AdminPanel({ enabled }) {
                   </p>
                 </div>
                 <div className="admin-hero-actions">
+                  <span
+                    className={
+                      'community-status ' +
+                      (cloudStatus.state === 'error' ? '' : 'is-live')
+                    }
+                    title={cloudStatus.error || 'Real-time Firebase cloud sync across all visitors'}
+                  >
+                    <span aria-hidden="true" />
+                    {cloudStatus.state === 'saving'
+                      ? 'Syncing...'
+                      : cloudStatus.state === 'error'
+                        ? 'Cloud Sync Error'
+                        : 'Cloud Sync Live'}
+                  </span>
                   <span className={'community-status ' + (liveSectionsCount > 0 ? 'is-live' : '')}>
                     <span aria-hidden="true" /> {liveSectionsCount} / {SECTION_KEYS.length} sections live
                   </span>
